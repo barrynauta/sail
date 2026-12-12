@@ -170,6 +170,10 @@ class Run:
         if self.runs_root.exists():
             paths += [p for p in self.runs_root.iterdir() if p.is_dir() and p != self.dir and not p.name.startswith("_")]
         paths += ([] if project_ok else [ROOT]) + [Path(x).expanduser() for x in self.ag.get("deny_paths", [])]
+        # The held-out checks of verify_build.py (12 Dec 2026): no agent may read them, the report agent included.
+        heldout = Path(os.environ.get("SPEC_FACTORY_HELDOUT", "~/src/spec-factory-heldout")).expanduser()
+        if heldout.exists():
+            paths.append(heldout)
         rules = []
         for p in paths:
             for tool in ("Read", "Edit", "Write", "Glob", "Grep"):
@@ -542,7 +546,12 @@ class Run:
         # words that are image references (Onboarding run 4 passed "(local" to Trivy and stopped, 9 Dec 2026).
         words = self.sh(["bash", "stack.sh", "images"], cwd=self.dir / "build/work").stdout.split()
         imgs = []
+        # Platform words ("linux/arm64") look like image references too: Mistral's stack.sh listed them and Trivy
+        # stopped the run (Off-boarding mistral-b1, 12 Dec 2026).
+        platform = re.compile(r"(linux|windows|darwin|freebsd)/[a-z0-9_]+(/v\d+)?")
         for w in words:
+            if platform.fullmatch(w):
+                continue
             if re.fullmatch(r"[a-z0-9][\w.\-/:@]*", w) and (":" in w or "/" in w) and w not in imgs:
                 imgs.append(w)
         # Also every image the stack actually runs: a stack.sh that is not updated after a later pass (the UI in
@@ -552,10 +561,15 @@ class Run:
             running = self.sh(["docker", "ps", "--filter", f"label=com.docker.compose.project={proj}",
                                "--format", "{{.Image}}"], check=False).stdout.split()
             imgs += [i for i in running if i not in imgs]
-        rows = []
+        rows, failed = [], []
         for img in imgs:
             safe = re.sub(r"[^A-Za-z0-9_.-]+", "-", img.split("@")[0])[:60]
-            self.sh([trivy, "image", "--quiet", "--severity", "HIGH,CRITICAL", "--format", "json", "-o", rep / f"trivy-{safe}.json", img])
+            # One image that Trivy cannot scan is reported, it does not stop the run.
+            r = self.sh([trivy, "image", "--quiet", "--severity", "HIGH,CRITICAL", "--format", "json", "-o", rep / f"trivy-{safe}.json", img],
+                        check=False)
+            if r.returncode != 0:
+                failed.append((img, (r.stderr or r.stdout or "").strip().splitlines()[-1:] or [""]))
+                (rep / f"trivy-{safe}.json").unlink(missing_ok=True)
         if self.dry:
             self.code_scans()
             return
@@ -567,6 +581,9 @@ class Run:
             rows.append(f"| {f.stem[6:]} | {c['CRITICAL']} | {c['HIGH']} |")
         md = ["# Scan summary (step 70, orchestrator)", "", f"Trivy, HIGH and CRITICAL only, {now()}, independent of the build's own scan.", "",
               "| Target | CRITICAL | HIGH |", "|---|---|---|"] + rows
+        if failed:
+            md += ["", "Not scanned (Trivy failed on the image; the run went on):", ""]
+            md += [f"- `{img}`: {msg[0][:200]}" for img, msg in failed]
         (rep / "scan-summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
         self.code_scans()
 
