@@ -13,7 +13,8 @@
 
 Steps (agents run headless through the Claude Code CLI, `claude -p`):
 
-  prepare      prepare_run.py: the two isolated workspaces (gate of step 30 must pass)
+  prepare      prepare_run.py: the two isolated workspaces (gate of step 30 must pass); then
+               build/input/INTERFACES.md, every operation with its full path (interfaces.py, 13 Dec 2026)
   write        agents 40 (test writer) and 50 (code writer), in parallel
   review       agent 45a (suite review, saved as tests/review/SUITE-REVIEW.md), then 45b (the test writer
                of step 40, resumed, fixes or rejects each finding; its answer is appended)
@@ -23,7 +24,10 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
   fix          one fix round when scenarios failed: agent 50 (the code writer, resumed) gets the failed
                scenarios as a bug list (name, tags, failed step, error; never the feature files), fixes the
                build or says why not, then stack.sh up and the API and UI suites again. The first results
-               stay in tests/work/reports/before-fix/. Semgrep and gitleaks run before and after the code
+               stay in tests/work/reports/before-fix/. Before the bug list the code writer gets the engine
+               findings (13 Dec 2026, after Off-boarding run 8): the failures grouped by cause (failure_groups.py),
+               the stub lint (stub_lint.py) and the outbound addresses from the code and the stub journals
+               (outbound_check.py); also in report/checks/before-fix/. Semgrep and gitleaks run before and after the code
                writer (report/security/before-fix, after-fix): fix rounds can add vulnerabilities (Shukla 2025).
                Off with build.yaml tests.fix_round: false
   store_down   build/work/stack.sh store-down-up, tests/work/run.sh store-down, stack.sh store-down-down
@@ -32,7 +36,8 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
                report/security.md and security.json (an observed check: new findings never block)
   fuzz         fuzz_api.py (Schemathesis against the OpenAPI, fuzz section of build.yaml)
   load         tests/work/run.sh load, when the suite has a load test
-  verify       verify.py (70a)
+  verify       verify.py (70a); stub lint and outbound addresses again (report/checks/final/), the observed
+               check 'interfaces' in report/checks.json
   design       agent 70c (independent design review), saved as report/design-review.md
   report       agent 70b (final report), saved as report/REPORT.md
   export       copy the run into <component>/runs/<run>: no .env, keys, virtualenvs, node_modules or
@@ -91,6 +96,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from project import CFG, ENGINE, ROOT, component_dir  # noqa: E402
 import ai_risk  # noqa: E402
 import code_scan  # noqa: E402
+import failure_groups  # noqa: E402
+import interfaces  # noqa: E402
+import outbound_check  # noqa: E402
+import stub_lint  # noqa: E402
 
 PIPE = ENGINE / "pipeline"
 STEPS = ["prepare", "write", "review", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
@@ -245,6 +254,37 @@ class Run:
     # ---------- steps ----------
     def s_prepare(self):
         self.sh([sys.executable, PIPE / "prepare_run.py", self.comp_name, self.name, "--runs", str(self.runs_root)])
+        if not self.dry:
+            ops = interfaces.load_ops(self.dir)
+            (self.dir / "build/input/INTERFACES.md").write_text(interfaces.table_md(ops), encoding="utf-8")
+            print(f"  build/input/INTERFACES.md: {len(ops)} operations, {sum(not o['own'] for o in ops)} of other services")
+
+    def interface_checks(self, tag):
+        """Stub lint and outbound addresses (static, and the stub journals when the stack is up) into
+        report/checks/<tag>/. Returns (markdown for a brief, number of errors). Observed: never stops a run."""
+        if self.dry:
+            print(f"  stub_lint.py and outbound_check.py into report/checks/{tag}")
+            return "", 0
+        out = self.dir / "report/checks" / tag
+        out.mkdir(parents=True, exist_ok=True)
+        lint = stub_lint.lint(self.dir)
+        js = []
+        for u in outbound_check.admin_urls(self.dir):
+            try:
+                js.append((u, outbound_check.fetch(u)))
+            except Exception as e:
+                print(f"  stub journal {u}: {e}", flush=True)
+        ob = outbound_check.collapse(outbound_check.static(self.dir) + outbound_check.journal(self.dir, js))
+        md_l = stub_lint.to_md(lint)
+        md_o = outbound_check.to_md(ob, "Outbound addresses (code and configuration" + (", stub journals)" if js else ")"))
+        (out / "stub-lint.md").write_text(md_l, encoding="utf-8")
+        (out / "outbound.md").write_text(md_o, encoding="utf-8")
+        (out / "interfaces.json").write_text(json.dumps({"stub_lint": lint, "outbound": ob}, indent=1, default=sorted)
+                                             + "\n", encoding="utf-8")
+        errs = sum(f["level"] == "error" for f in lint) + sum(f["level"] == "error" for f in ob)
+        print(f"  interfaces ({tag}): stub lint {sum(f['level'] == 'error' for f in lint)} errors, outbound "
+              f"{sum(f['level'] == 'error' for f in ob)} errors (report/checks/{tag})", flush=True)
+        return md_l.replace("# Stub lint", "## Stub lint", 1) + "\n" + md_o.replace("# Outbound", "## Outbound", 1), errs
 
     def s_write(self):
         """Steps 40 and 50, in parallel unless agents.parallel is 1."""
@@ -463,13 +503,21 @@ class Run:
             print(f"  {len(rows)} failed scenarios go to the code writer", flush=True)
         before = self.security_scan("before-fix")
         bugs = "\n".join(rows)
-        prompt = self.fill(brief("50-code-writer.md", "## 55: fix round")) + "\n## Failed scenarios\n\n" + bugs + "\n"
+        found = ""
+        if not self.dry:
+            reports = [p for p in (rep / "api.json", rep / "ui.json") if p.exists()]
+            groups_md = failure_groups.to_md(failure_groups.groups(reports))
+            checks_md, _ = self.interface_checks("before-fix")
+            (self.dir / "report/checks/before-fix/failure-groups.md").write_text(groups_md, encoding="utf-8")
+            found = "\n# Engine findings\n\n" + groups_md + "\n" + checks_md
+        prompt = (self.fill(brief("50-code-writer.md", "## 55: fix round")) + found
+                  + "\n## Failed scenarios\n\n" + bugs + "\n")
         session = ((self.state().get("steps") or {}).get("write", {}).get("write_code") or {}).get("session_id")
         ans, rec = self.agent("fix", "fix_55", prompt, [self.dir / "build"], resume=session, model_key="write_code")
         if not self.dry:
             fb = self.dir / "build/feedback"
             fb.mkdir(parents=True, exist_ok=True)
-            (fb / "FIX-ROUND.md").write_text("# Fix round (step 55)\n\n## Failed scenarios given to the code writer\n\n"
+            (fb / "FIX-ROUND.md").write_text("# Fix round (step 55)\n" + found + "\n## Failed scenarios given to the code writer\n\n"
                                              + bugs + "\n\n## Answer of the code writer\n\n" + ans.strip() + "\n",
                                              encoding="utf-8")
             self.mark("fix", fix_55=rec, failed_before=len(rows))
@@ -661,8 +709,11 @@ class Run:
         if self.dry:
             return
         last = lambda p: (p.stdout.strip().splitlines() or [""])[-1]  # noqa: E731
+        _, n_if = self.interface_checks("final")
         checks = {"stack": {"ok": s.returncode == 0, "line": last(s)},
-                  "coverage": {"ok": c.returncode == 0, "line": last(c)}}
+                  "coverage": {"ok": c.returncode == 0, "line": last(c)},
+                  "interfaces": {"ok": n_if == 0, "line": f"{n_if} errors in the stub lint and the outbound addresses "
+                                                          "(report/checks/final)"}}
         (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
         v = self.sh([sys.executable, PIPE / "acceptance.py", self.comp_name, str(self.dir)], check=False)
         if v.returncode not in (0, 7):

@@ -35,6 +35,9 @@ Blocking checks it knows:
   unstable       a scenario changed its result in the rerun
   security       Semgrep or gitleaks found something new since the start of the cycle (report/security.json,
                  from the scans step; 11 Dec 2026, observed in the cycle of 10 Dec 2026)
+  interfaces     a stub answers what no specification has, or the build calls a path the specifications do not
+                 have (report/checks.json, from stub_lint.py and outbound_check.py; 13 Dec 2026, observed in the
+                 cycle of 10 Dec 2026)
 
 Reads report/verification.json, report/fuzz.json, report/checks.json and the regression register.
 Writes report/acceptance.json and report/acceptance.md.
@@ -53,7 +56,7 @@ from project import CFG, component_dir, engine_ref  # noqa: E402
 
 DEFAULTS = {"cycle": None, "block": ["regressions", "server_errors", "criteria"], "criteria_min": 90,
             "regression_block_severity": ["blocker", "major"], "max_fix_rounds": 2}
-KNOWN = ["regressions", "server_errors", "criteria", "stack", "coverage", "unstable", "security"]
+KNOWN = ["regressions", "server_errors", "criteria", "stack", "coverage", "unstable", "security", "interfaces"]
 
 
 def bar(comp):
@@ -112,7 +115,7 @@ def main():
     res["criteria"] = (pct >= b["criteria_min"], f"{allp} of {withsc} live criteria with a scenario pass all their "
                        f"scenarios ({pct} %, minimum {b['criteria_min']} %); {s.get('criteria_live', 0) - withsc} "
                        f"live criteria have no scenario")
-    for k, label in (("stack", "technology stack"), ("coverage", "own line coverage")):
+    for k, label in (("stack", "technology stack"), ("coverage", "own line coverage"), ("interfaces", "interfaces")):
         c = checks.get(k)
         if c is None or "not checked" in c.get("line", ""):
             res[k] = (None, f"{label}: not checked" + (f" ({c['line']})" if c else ""))

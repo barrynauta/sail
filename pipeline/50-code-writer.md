@@ -18,6 +18,7 @@ You are the **code writer** of a spec-driven software factory. Build one compone
 
 - `input/decisions/decisions.md`, `decisions.json`, `glossary.md`: the decisions of step 30. **Follow them exactly**; they win over the specs where they differ. A decision marked `overridden_by` or `refined_by` is read together with the later one. Use the glossary's terms in code, API and UI.
 - `input/specs/`: stories with acceptance criteria, API definitions, data models where present, business process. Implement every operation the decisions keep in scope; leave out what they put out of scope.
+- `input/INTERFACES.md`, written by the engine: every operation of the API files with its **full path** (the server path of the file plus the operation path). Call other services on exactly these paths, and let your stubs answer only these paths, on the host they belong to: a stub that answers any path or any host hides a wrong call (Off-boarding run 8 called the agents on `/v1/activeContractSummary` instead of `/contract/v1/activeContractSummary`, and its own catch-all stub answered it).
 - `input/specs/reference/`, when present: published contracts of neighbours that the specs reuse or change. A change file in `api/` that says "as published" (or "unchanged") is read together with the published file here: its parameters, paging, schemas and errors apply as written there. Look there before you record anything as missing from the input (Off-boarding run 1 left out the paging of a list as "not in the input" while the published contract had it).
 - `input/rules.json`: the rules for building (engine and project): architecture (MACH, microservices), API (Belgif and the project's API rules), security (OWASP), coding and operations. Follow them; where you cannot, say so in `DEVIATIONS.md`.
 - `input/build.yaml`: the fixed stack, ports, identity provider and finish line.
@@ -73,7 +74,7 @@ Runs once after the API and UI suites (step `fix`, 10 Dec 2026), when scenarios 
 
 ---
 
-The black-box suite has run against your build. Below this brief is the list of scenarios that failed: the scenario name, its tags (the criteria, decisions and regression ids it checks), the step that failed and the error. You still do not see the suite, and you must not look for it.
+The black-box suite has run against your build. Below this brief come, first, the engine findings: the failures grouped by their likely cause (largest group first), the stub lint (stubs that answer what no specification has) and the outbound addresses (calls whose path differs from the specification). Start with these: one cause behind a large group, or a wrong path, clears many scenarios at once. Then comes the list of scenarios that failed: the scenario name, its tags (the criteria, decisions and regression ids it checks), the step that failed and the error. You still do not see the suite, and you must not look for it.
 
 For each failed scenario:
 
