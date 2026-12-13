@@ -9,14 +9,18 @@ Why (13 Dec 2026): in Off-boarding run 8 the code writer called the participant 
 right path is /contract/v1/activeContractSummary (D108). The split between server and path is easy to lose;
 a table with the full path is not. The same matcher serves stub_lint.py and outbound_check.py.
 
-A specification is "own" when the build has a folder with the same name (offboarding-be under build/work):
-its operations are what the build serves, not what it calls.
+A specification is "own" when the build has a folder with the same name (offboarding-be under build/work),
+or when it is the only service with operations in specs/api (Schema Manager's flat api/schema_openapi.yaml,
+Onboarding's api/onboarding-be built into backend/): its operations are what the build serves, not what it calls.
 
 Matching a call path against an operation (segments; a template segment {x} matches any one segment):
   OK          the path ends with the operation's full path (server path + path). A stack may put a prefix
               in front (the stubs serve /idp/tier1/v2/...), so only the end has to match.
   BASE_DIFFERS the path ends with the operation's path but not with its server path: the run 8 error.
   RELATIVE    the path is exactly the operation's path: the server path must come from a configured base URL.
+  NEAR_MISS   no operation ends the path, but one does when case, hyphens and underscores are ignored:
+              /participants/{id}/identity-attributes against identityAttributes (Schema Manager run 2, which had
+              no contract for the Authentication Provider and invented the spelling). An error.
   UNKNOWN     no operation of any specification ends the path.
 """
 import argparse
@@ -77,6 +81,10 @@ def load_ops(run_dir):
                 ops.append({"service": service, "method": m.upper(), "base": base, "path": path, "full": full,
                             "operation": (item[m] or {}).get("operationId", ""),
                             "file": str(f.relative_to(run_dir)), "own": service in own})
+    in_api = {o["service"] for o in ops if o["file"].startswith("build/input/specs/api/")}
+    if len(in_api) == 1 and not any(o["own"] for o in ops):
+        for o in ops:
+            o["own"] = o["service"] in in_api
     return ops
 
 
@@ -100,7 +108,7 @@ def ends_with(path_segs, tail_segs):
 
 
 def classify(method, path, ops, outbound=True):
-    """(status, operation or None). Status OK, BASE_DIFFERS or UNKNOWN; see the module text."""
+    """(status, operation or None). Status OK, BASE_DIFFERS, RELATIVE, NEAR_MISS or UNKNOWN; see the module text."""
     ps = segs(path)
     cand = [o for o in ops if (o["method"] == method.upper() or method in ("ANY", "*", None)) and (not outbound or not o["own"])]
     best = None
@@ -113,7 +121,19 @@ def classify(method, path, ops, outbound=True):
             best = best or o
     if best and len(ps) == len(segs(best["path"])):
         return "RELATIVE", best   # the path without any server path: the base URL comes from configuration
-    return ("BASE_DIFFERS", best) if best else ("UNKNOWN", None)
+    if best:
+        return "BASE_DIFFERS", best
+    loose = [fold(s) for s in ps]
+    for o in cand:
+        tail = [fold(s) for s in segs(o["path"])]
+        if any(not s.startswith("{") for s in tail) and ends_with(loose, tail):
+            return "NEAR_MISS", o
+    return "UNKNOWN", None
+
+
+def fold(seg):
+    """A segment without case, hyphens and underscores; a template stays a template."""
+    return seg if seg.startswith("{") else re.sub(r"[-_]", "", seg).lower()
 
 
 def table_md(ops):
