@@ -28,6 +28,7 @@ import collections
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
@@ -98,9 +99,28 @@ def admin_urls(run_dir):
     return [f"http://localhost:{ports[k]}" for k in ("stubs", "agents_admin") if ports.get(k)]
 
 
-def fetch(url):
-    with urllib.request.urlopen(url.rstrip("/") + "/__admin/requests?limit=100000", timeout=10) as r:
+def _get(url, data=None):
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
+    with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read())
+
+
+def fetch(url):
+    """The request journal of a WireMock. When the full list fails (run 8 final: one entry made GET
+    /__admin/requests answer 500 past 2373 entries), it is put together from a find per method, whose entries
+    have no "request" wrapper and no wasMatched, plus /__admin/requests/unmatched for the calls no stub answered."""
+    base = url.rstrip("/") + "/__admin/requests"
+    try:
+        return _get(base + "?limit=100000")
+    except urllib.error.HTTPError:
+        pass
+    reqs = []
+    for m in ("GET", "POST", "PUT", "PATCH", "DELETE"):
+        for r in _get(base + "/find", json.dumps({"method": m}).encode()).get("requests", []):
+            reqs.append({"request": r, "wasMatched": True})
+    for r in _get(base + "/unmatched").get("requests", []):
+        reqs.append({"request": r, "wasMatched": False})
+    return {"requests": reqs}
 
 
 def journal(run_dir, journals):
@@ -121,12 +141,25 @@ def journal(run_dir, journals):
     for (src, method, host, path, matched), n in seen.items():
         norm = "/".join("{}" if re.fullmatch(r"[0-9a-fA-F-]{8,}|\d+", s) else s for s in path.split("/"))
         st, o = interfaces.classify(method, norm, ops)
-        base = {"where": src, "host": host, "call": f"{method} {path}", "count": n}
+        base = {"where": src, "host": host, "call": f"{method} {norm}", "count": n}
         if not matched:
-            out.append({**base, "rule": "UNMATCHED", "level": "error", "why": "the stub had no mapping for this call"})
+            # A call on a path of the specifications that no stub answers is a test choice (a silent agent) or a
+            # missing fixture the suite shows anyway; only a path outside the specifications is an error, and that
+            # gets its own row below (13 Dec 2026, run 8 final: 152 silent-agent calls were flagged as errors).
+            ok = st in ("OK", "RELATIVE")
+            out.append({**base, "rule": "UNMATCHED", "level": "info" if ok else "error",
+                        "why": "no stub answers this call; the path is in the specifications" if ok
+                        else "no stub answers this call, and the path is not in the specifications"})
         if st == "BASE_DIFFERS":
-            out.append({**base, "rule": st, "level": "error", "spec": f"{o['method']} {o['full']}", "spec_file": o["file"],
-                        "why": f"ends with {o['path']} but not with the server path {o['base']}: the specification says {o['full']}"})
+            # Same rule as the stub lint: a fixed stack prefix without a version segment (/usersroles) is where the
+            # stack routes a configured base URL, a warning; a prefix with a version (/v1, the run 8 error) is an error.
+            prefix = interfaces.segs(norm)[:-len(interfaces.segs(o["path"]))]
+            fixed = bool(prefix) and not any(s.startswith("{") or re.fullmatch(r"v\d+", s) for s in prefix)
+            out.append({**base, "rule": st, "level": "warning" if fixed else "error", "spec": f"{o['method']} {o['full']}",
+                        "spec_file": o["file"],
+                        "why": (f"stack prefix /{'/'.join(prefix)} in place of the server path {o['base']}: fine only "
+                                f"when the base URL in production ends with {o['base']}") if fixed else
+                        f"ends with {o['path']} but not with the server path {o['base']}: the specification says {o['full']}"})
         elif st == "UNKNOWN":
             out.append({**base, "rule": st, "level": "warning", "why": "no operation in the input specifications matches"})
     return out
