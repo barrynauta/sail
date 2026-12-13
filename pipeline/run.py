@@ -5,13 +5,16 @@
   ./factory run <component> <run> --from fuzz     resume from a step (earlier steps must be done)
   ./factory run <component> <run> --only scans    one step (or a comma-separated list)
   ./factory run <component> <run> --dry-run       print the plan and the commands, change nothing
+  ./factory run <component> <run> --reseal "why"  take a new suite seal after a person changed the suite
+                                                  (a test bug fixed in the suite), then run the steps asked
   ./factory run <component> <run> --agents F.yaml  lay an agents section over build.yaml for this run
                                                   (a local model: provider ollama-local, model ollama/<name>,
                                                   env ANTHROPIC_BASE_URL=http://localhost:11434)
 
 Steps (agents run headless through the Claude Code CLI, `claude -p`):
 
-  prepare      prepare_run.py: the two isolated workspaces (gate of step 30 must pass)
+  prepare      prepare_run.py: the two isolated workspaces (gate of step 30 must pass); then
+               build/input/INTERFACES.md, every operation with its full path (interfaces.py, 13 Dec 2026)
   write        agents 40 (test writer) and 50 (code writer), in parallel
   review       agent 45a (suite review, saved as tests/review/SUITE-REVIEW.md), then 45b (the test writer
                of step 40, resumed, fixes or rejects each finding; its answer is appended)
@@ -21,12 +24,20 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
   fix          one fix round when scenarios failed: agent 50 (the code writer, resumed) gets the failed
                scenarios as a bug list (name, tags, failed step, error; never the feature files), fixes the
                build or says why not, then stack.sh up and the API and UI suites again. The first results
-               stay in tests/work/reports/before-fix/. Off with build.yaml tests.fix_round: false
+               stay in tests/work/reports/before-fix/. Before the bug list the code writer gets the engine
+               findings (13 Dec 2026, after Off-boarding run 8): the failures grouped by cause (failure_groups.py),
+               the stub lint (stub_lint.py) and the outbound addresses from the code and the stub journals
+               (outbound_check.py); also in report/checks/before-fix/. Semgrep and gitleaks run before and after the code
+               writer (report/security/before-fix, after-fix): fix rounds can add vulnerabilities (Shukla 2025).
+               Off with build.yaml tests.fix_round: false
   store_down   build/work/stack.sh store-down-up, tests/work/run.sh store-down, stack.sh store-down-down
-  scans        Trivy on the build folder and on every image that stack.sh images lists
+  scans        Trivy on the build folder and on every image that stack.sh images lists; Semgrep and gitleaks on
+               the build (code_scan.py), compared with the scan before the fix round and with the baseline run:
+               report/security.md and security.json (an observed check: new findings never block)
   fuzz         fuzz_api.py (Schemathesis against the OpenAPI, fuzz section of build.yaml)
   load         tests/work/run.sh load, when the suite has a load test
-  verify       verify.py (70a)
+  verify       verify.py (70a); stub lint and outbound addresses again (report/checks/final/), the observed
+               check 'interfaces' in report/checks.json
   design       agent 70c (independent design review), saved as report/design-review.md
   report       agent 70b (final report), saved as report/REPORT.md
   export       copy the run into <component>/runs/<run>: no .env, keys, virtualenvs, node_modules or
@@ -56,6 +67,15 @@ per key, and its models per step):
 Isolation: each agent gets deny rules for the other workspace, the other runs, the project folder and
 the deny_paths. The rules cover the file tools; a shell command could still read a denied path, so the
 briefs' isolation rules stay the main line, and the deny rules are a second one.
+
+Suite seal (11 Dec 2026): the code writer could change the tests through its shell, and agents do edit the
+tests that judge them (ImpossibleBench, METR, EvilGenie). So the engine takes a SHA-256 of every file of
+tests/work after the test side is done (end of review, end of ui) and keeps it in RUN.json "suite_seal".
+Before every later step, and right after the code writer's fix round, it compares: a changed, added or
+removed file stops the run. Not sealed: reports*/, dot folders (.venv, .state, .ui-state, caches),
+node_modules, __pycache__. A person who fixes a test bug in the suite takes a new seal with
+--reseal "why"; RUN.json keeps the history. Not covered: the write step, where both writers run at the
+same time; the suite review of step 45 reads the suite after it.
 """
 import argparse
 import datetime
@@ -75,10 +95,18 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from project import CFG, ENGINE, ROOT, component_dir  # noqa: E402
 import ai_risk  # noqa: E402
+import code_scan  # noqa: E402
+import failure_groups  # noqa: E402
+import interfaces  # noqa: E402
+import outbound_check  # noqa: E402
+import stub_lint  # noqa: E402
 
 PIPE = ENGINE / "pipeline"
 STEPS = ["prepare", "write", "review", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
          "verify", "design", "report", "export"]
+SEAL_AFTER = ("review", "ui")                     # the test side is done: take the suite seal
+SEAL_CHECKED = STEPS[STEPS.index("review") + 1:]  # compare the seal before each of these
+SEAL_SKIP_DIRS = ("node_modules", "__pycache__")
 REVIEW_AGAIN = ("Your last answer did not contain the review itself. The orchestrator keeps only your final "
                 "answer; earlier messages and sub-agent reports are lost. Return the complete review now, as the brief "
                 "asks: starting with '# Suite review', the findings table with every SR-nn row, the questions, then "
@@ -151,6 +179,10 @@ class Run:
         if self.runs_root.exists():
             paths += [p for p in self.runs_root.iterdir() if p.is_dir() and p != self.dir and not p.name.startswith("_")]
         paths += ([] if project_ok else [ROOT]) + [Path(x).expanduser() for x in self.ag.get("deny_paths", [])]
+        # The held-out checks of verify_build.py (12 Dec 2026): no agent may read them, the report agent included.
+        heldout = Path(os.environ.get("SPEC_FACTORY_HELDOUT", "~/src/spec-factory-heldout")).expanduser()
+        if heldout.exists():
+            paths.append(heldout)
         rules = []
         for p in paths:
             for tool in ("Read", "Edit", "Write", "Glob", "Grep"):
@@ -162,9 +194,12 @@ class Run:
         model = (self.ag.get("models") or {}).get(model_key or label) or self.ag.get("model") or ""
         # A local model is named ollama/<name> for the AI risk allow-list; the CLI gets <name>. agents.env
         # points the CLI at the local server (ANTHROPIC_BASE_URL). The CLI's cost figure for a model it does
-        # not know is made up: a local run records 0 and sets no budget cap.
-        local = self.ag.get("provider") == "ollama-local"
-        cli_model = model.split("/", 1)[1] if model.startswith("ollama/") else model
+        # not know is made up: a local run records 0 and sets no budget cap. Ollama Cloud (11 Dec 2026): the
+        # model is named ollama-cloud/<name>:cloud and runs through the same local daemon on Ollama's servers;
+        # its cost is billed per token by Ollama (ollama.com/settings), so the record says None, not 0.
+        prov = self.ag.get("provider")
+        local = prov in ("ollama-local", "ollama-cloud")
+        cli_model = model.split("/", 1)[1] if model.startswith(("ollama/", "ollama-cloud/")) else model
         env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()}}
         # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
         settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
@@ -195,7 +230,8 @@ class Run:
             raise RuntimeError(f"agent {label}: no JSON answer (exit {r.returncode})\n{r.stderr[-2000:]}")
         text = out.get("result", "")
         (self.logs / f"{label}.md").write_text(text, encoding="utf-8")
-        rec = {"model": model or "default", "cost_usd": 0.0 if local else out.get("total_cost_usd"), "turns": out.get("num_turns"),
+        rec = {"model": model or "default", "cost_usd": (None if prov == "ollama-cloud" else 0.0) if local else out.get("total_cost_usd"),
+               "usage": out.get("usage"), "turns": out.get("num_turns"),
                "seconds": round(time.time() - t0), "session_id": out.get("session_id"), "is_error": out.get("is_error")}
         if out.get("is_error") or r.returncode != 0:
             raise RuntimeError(f"agent {label} ended with an error: {text[-1500:]}")
@@ -218,6 +254,37 @@ class Run:
     # ---------- steps ----------
     def s_prepare(self):
         self.sh([sys.executable, PIPE / "prepare_run.py", self.comp_name, self.name, "--runs", str(self.runs_root)])
+        if not self.dry:
+            ops = interfaces.load_ops(self.dir)
+            (self.dir / "build/input/INTERFACES.md").write_text(interfaces.table_md(ops), encoding="utf-8")
+            print(f"  build/input/INTERFACES.md: {len(ops)} operations, {sum(not o['own'] for o in ops)} of other services")
+
+    def interface_checks(self, tag):
+        """Stub lint and outbound addresses (static, and the stub journals when the stack is up) into
+        report/checks/<tag>/. Returns (markdown for a brief, number of errors). Observed: never stops a run."""
+        if self.dry:
+            print(f"  stub_lint.py and outbound_check.py into report/checks/{tag}")
+            return "", 0
+        out = self.dir / "report/checks" / tag
+        out.mkdir(parents=True, exist_ok=True)
+        lint = stub_lint.lint(self.dir)
+        js = []
+        for u in outbound_check.admin_urls(self.dir):
+            try:
+                js.append((u, outbound_check.fetch(u)))
+            except Exception as e:
+                print(f"  stub journal {u}: {e}", flush=True)
+        ob = outbound_check.collapse(outbound_check.static(self.dir) + outbound_check.journal(self.dir, js))
+        md_l = stub_lint.to_md(lint)
+        md_o = outbound_check.to_md(ob, "Outbound addresses (code and configuration" + (", stub journals)" if js else ")"))
+        (out / "stub-lint.md").write_text(md_l, encoding="utf-8")
+        (out / "outbound.md").write_text(md_o, encoding="utf-8")
+        (out / "interfaces.json").write_text(json.dumps({"stub_lint": lint, "outbound": ob}, indent=1, default=sorted)
+                                             + "\n", encoding="utf-8")
+        errs = sum(f["level"] == "error" for f in lint) + sum(f["level"] == "error" for f in ob)
+        print(f"  interfaces ({tag}): stub lint {sum(f['level'] == 'error' for f in lint)} errors, outbound "
+              f"{sum(f['level'] == 'error' for f in ob)} errors (report/checks/{tag})", flush=True)
+        return md_l.replace("# Stub lint", "## Stub lint", 1) + "\n" + md_o.replace("# Outbound", "## Outbound", 1), errs
 
     def s_write(self):
         """Steps 40 and 50, in parallel unless agents.parallel is 1."""
@@ -286,6 +353,70 @@ class Run:
         w = self.dir / "tests/work"
         files = [w / "run.sh", *sorted((w / "support").rglob("*.py")), *sorted((w / "features").rglob("*.py"))]
         return {str(f.relative_to(w)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files if f.is_file()}
+
+    def suite_files(self):
+        """SHA-256 per file of tests/work, without results, dot folders and caches."""
+        w = self.dir / "tests/work"
+        out = {}
+        if not w.exists():
+            return out
+        for f in sorted(w.rglob("*")):
+            rel = f.relative_to(w)
+            parts = rel.parts
+            if not f.is_file() or parts[0].startswith("reports") or any(
+                    q.startswith(".") or q in SEAL_SKIP_DIRS for q in parts[:-1]) or f.suffix == ".pyc":
+                continue
+            out[str(rel)] = hashlib.sha256(f.read_bytes()).hexdigest()
+        return out
+
+    def seal(self, after, reason=None):
+        """Record the suite seal in RUN.json; earlier seals go to its history."""
+        if self.dry or not self.dir.exists():
+            return
+        files = self.suite_files()
+        digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+        st = self.state()
+        old = st.get("suite_seal")
+        hist = (old or {}).pop("history", []) if old else []
+        if old:
+            old.pop("files", None)
+            hist.append(old)
+        st["suite_seal"] = {"after": after, "at": now(), "digest": digest, "file_count": len(files),
+                            **({"reason": reason} if reason else {}), "files": files, "history": hist}
+        (self.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"  suite sealed after {after}: {len(files)} files, {digest[:12]}", flush=True)
+
+    def check_seal(self, before):
+        """Stop when tests/work differs from the seal: only the test side and a person may change the suite."""
+        if self.dry:
+            return
+        sealed = (self.state().get("suite_seal") or {})
+        if not sealed.get("files"):
+            print(f"  no suite seal yet (run older than 11 Dec 2026): sealing now, before {before}", flush=True)
+            self.seal(f"first check, before {before}")
+            return
+        now_files = self.suite_files()
+        old = sealed["files"]
+        changed = sorted(k for k in old.keys() & now_files.keys() if old[k] != now_files[k])
+        added = sorted(now_files.keys() - old.keys())
+        removed = sorted(old.keys() - now_files.keys())
+        if changed or added or removed:
+            lines = [f"changed: {x}" for x in changed] + [f"added: {x}" for x in added] + [f"removed: {x}" for x in removed]
+            raise RuntimeError(
+                f"the suite changed after it was sealed ({sealed.get('after')}, {sealed.get('at')}), before {before}:\n  "
+                + "\n  ".join(lines[:40]) + ("\n  ..." if len(lines) > 40 else "")
+                + "\nOnly the test side and a person may change the suite. If a person made this change, resume with "
+                  "--reseal \"why\"; otherwise treat the build as untrusted.")
+
+    def security_scan(self, tag):
+        """Semgrep and gitleaks on build/work into report/security/<tag>/ (code_scan.py). Returns the counts."""
+        if self.dry:
+            print(f"  code_scan.py scan build/work report/security/{tag}")
+            return None
+        cfg = (self.prof.get("security") or {}).get("semgrep_configs")
+        c = code_scan.scan(self.dir / "build/work", self.dir / "report/security" / tag, cfg)
+        print(f"  security scan {tag}: {code_scan.summary(c)}", flush=True)
+        return c
 
     def check_api_ran(self):
         """Stop when the API report holds no passed or failed scenario (runs 10 and 11 lost the API results)."""
@@ -370,17 +501,35 @@ class Run:
             for f in rep.glob("*.json"):
                 shutil.copy(f, keep / f.name)
             print(f"  {len(rows)} failed scenarios go to the code writer", flush=True)
+        before = self.security_scan("before-fix")
         bugs = "\n".join(rows)
-        prompt = self.fill(brief("50-code-writer.md", "## 55: fix round")) + "\n## Failed scenarios\n\n" + bugs + "\n"
+        found = ""
+        if not self.dry:
+            reports = [p for p in (rep / "api.json", rep / "ui.json") if p.exists()]
+            groups_md = failure_groups.to_md(failure_groups.groups(reports))
+            checks_md, _ = self.interface_checks("before-fix")
+            (self.dir / "report/checks/before-fix/failure-groups.md").write_text(groups_md, encoding="utf-8")
+            found = "\n# Engine findings\n\n" + groups_md + "\n" + checks_md
+        prompt = (self.fill(brief("50-code-writer.md", "## 55: fix round")) + found
+                  + "\n## Failed scenarios\n\n" + bugs + "\n")
         session = ((self.state().get("steps") or {}).get("write", {}).get("write_code") or {}).get("session_id")
         ans, rec = self.agent("fix", "fix_55", prompt, [self.dir / "build"], resume=session, model_key="write_code")
         if not self.dry:
             fb = self.dir / "build/feedback"
             fb.mkdir(parents=True, exist_ok=True)
-            (fb / "FIX-ROUND.md").write_text("# Fix round (step 55)\n\n## Failed scenarios given to the code writer\n\n"
+            (fb / "FIX-ROUND.md").write_text("# Fix round (step 55)\n" + found + "\n## Failed scenarios given to the code writer\n\n"
                                              + bugs + "\n\n## Answer of the code writer\n\n" + ans.strip() + "\n",
                                              encoding="utf-8")
             self.mark("fix", fix_55=rec, failed_before=len(rows))
+        self.check_seal("the suites of the fix round")
+        after = self.security_scan("after-fix")
+        if not self.dry:
+            lines, n_new = code_scan.compare_md("Fix round (step 55)", before, after, "before the fix round", "after it")
+            (self.dir / "report/security/fix-round.md").write_text("# Security scan around the fix round\n\n"
+                                                                    + "\n".join(lines) + "\n", encoding="utf-8")
+            self.mark("fix", security_new_findings=n_new)
+            if n_new:
+                print(f"  the fix round added {n_new} security findings (report/security/fix-round.md)", flush=True)
         self.s_stack()
         self.suite("api")
         self.check_api_ran()
@@ -432,7 +581,8 @@ class Run:
         if not trivy:
             if not self.dry:
                 rep.mkdir(exist_ok=True)
-                (rep / "scan-summary.md").write_text("# Scan summary\n\nTrivy is not installed; no scan was run.\n", encoding="utf-8")
+                (rep / "scan-summary.md").write_text("# Scan summary\n\nTrivy is not installed; no image or dependency scan was run.\n", encoding="utf-8")
+            self.code_scans()
             return
         if not self.dry:
             rep.mkdir(exist_ok=True)
@@ -444,7 +594,12 @@ class Run:
         # words that are image references (Onboarding run 4 passed "(local" to Trivy and stopped, 9 Dec 2026).
         words = self.sh(["bash", "stack.sh", "images"], cwd=self.dir / "build/work").stdout.split()
         imgs = []
+        # Platform words ("linux/arm64") look like image references too: Mistral's stack.sh listed them and Trivy
+        # stopped the run (Off-boarding mistral-b1, 12 Dec 2026).
+        platform = re.compile(r"(linux|windows|darwin|freebsd)/[a-z0-9_]+(/v\d+)?")
         for w in words:
+            if platform.fullmatch(w):
+                continue
             if re.fullmatch(r"[a-z0-9][\w.\-/:@]*", w) and (":" in w or "/" in w) and w not in imgs:
                 imgs.append(w)
         # Also every image the stack actually runs: a stack.sh that is not updated after a later pass (the UI in
@@ -454,11 +609,17 @@ class Run:
             running = self.sh(["docker", "ps", "--filter", f"label=com.docker.compose.project={proj}",
                                "--format", "{{.Image}}"], check=False).stdout.split()
             imgs += [i for i in running if i not in imgs]
-        rows = []
+        rows, failed = [], []
         for img in imgs:
             safe = re.sub(r"[^A-Za-z0-9_.-]+", "-", img.split("@")[0])[:60]
-            self.sh([trivy, "image", "--quiet", "--severity", "HIGH,CRITICAL", "--format", "json", "-o", rep / f"trivy-{safe}.json", img])
+            # One image that Trivy cannot scan is reported, it does not stop the run.
+            r = self.sh([trivy, "image", "--quiet", "--severity", "HIGH,CRITICAL", "--format", "json", "-o", rep / f"trivy-{safe}.json", img],
+                        check=False)
+            if r.returncode != 0:
+                failed.append((img, (r.stderr or r.stdout or "").strip().splitlines()[-1:] or [""]))
+                (rep / f"trivy-{safe}.json").unlink(missing_ok=True)
         if self.dry:
+            self.code_scans()
             return
         for f in sorted(rep.glob("trivy-*.json")):
             c = {"CRITICAL": 0, "HIGH": 0}
@@ -468,7 +629,47 @@ class Run:
             rows.append(f"| {f.stem[6:]} | {c['CRITICAL']} | {c['HIGH']} |")
         md = ["# Scan summary (step 70, orchestrator)", "", f"Trivy, HIGH and CRITICAL only, {now()}, independent of the build's own scan.", "",
               "| Target | CRITICAL | HIGH |", "|---|---|---|"] + rows
+        if failed:
+            md += ["", "Not scanned (Trivy failed on the image; the run went on):", ""]
+            md += [f"- `{img}`: {msg[0][:200]}" for img, msg in failed]
         (rep / "scan-summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+        self.code_scans()
+
+    def code_scans(self):
+        """Semgrep and gitleaks on the final build, compared with the start of this run's cycle: the scan before
+        the fix round, and the baseline run's final scan when this run patches a baseline."""
+        final = self.security_scan("final")
+        if self.dry:
+            return
+        rep = self.dir / "report"
+        md = ["# Security scan (Semgrep, gitleaks)", "", f"Engine scan of build/work, {now()}. An observed check: "
+              "new findings are reported and never decide. Rule sets: " + ", ".join(
+                  (final or {}).get("semgrep", {}).get("configs", []) if (final or {}).get("semgrep") else ["none"]), "",
+              f"Final build: {code_scan.summary(final)}", ""]
+        out = {"final": code_scan.summary(final), "comparisons": {}}
+        starts = []
+        bf = code_scan.load(rep / "security/before-fix")
+        if bf:
+            starts.append(("before the fix round of this run", bf))
+        base_name = (self.state().get("baseline") or {}).get("from")
+        if base_name:
+            bb = code_scan.load(self.dir.parent / base_name / "report/security/final")
+            starts.append((f"the baseline run {base_name}", bb))
+        for label, start in starts:
+            if start is None:
+                md += [f"No scan of {label} to compare with.", ""]
+                out["comparisons"][label] = None
+                continue
+            lines, n_new = code_scan.compare_md(f"Compared with {label}", start, final, label, "final build")
+            md += lines
+            out["comparisons"][label] = n_new
+        known = [v for v in out["comparisons"].values() if v is not None]
+        out["new_findings"] = max(known) if known else None
+        (rep / "security.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+        (rep / "security.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+        with open(rep / "scan-summary.md", "a", encoding="utf-8") as f:
+            f.write(f"\nSemgrep and gitleaks (report/security.md): {code_scan.summary(final)}" + (
+                f"; {out['new_findings']} new since the start of the cycle" if out["new_findings"] is not None else "") + "\n")
 
     def s_fuzz(self):
         if not self.prof.get("fuzz"):
@@ -490,26 +691,35 @@ class Run:
         shutil.copy(src, self.dir / "report/load.json")
 
     def s_verify(self):
-        # Exit 3: a bug came back or a regression has no scenario. The run goes on, so 70c and 70b still write
-        # the design review and the report, but it is not accepted (verification.md says why).
-        # Exit 4 of check_stack.py: the build does not follow the project's technology stack. Same rule: go on, not accepted.
+        # The checks below only measure. Whether a finding blocks the run is decided once, by acceptance.py,
+        # against the good enough bar of the cycle (10 Dec 2026: every new check used to block on its own, and
+        # the factory ran in circles). The run goes on either way, so 70c and 70b still write their reports.
+        # check_stack.py exit 4: the build does not follow the technology stack.
         s = self.sh([sys.executable, PIPE / "check_stack.py", self.comp_name, str(self.dir)], check=False)
         if s.returncode not in (0, 4):
             raise RuntimeError(f"check_stack.py failed ({s.returncode})\n{s.stdout[-2000:]}\n{s.stderr[-2000:]}")
-        if s.returncode == 4:
-            print("  ACCEPTANCE BLOCKED by the technology stack: " + s.stdout.strip().splitlines()[-1])
+        # verify.py exit 3: a bug came back or a regression has no scenario.
         r = self.sh([sys.executable, PIPE / "verify.py", self.comp_name, str(self.dir)], check=False)
         if r.returncode not in (0, 3):
             raise RuntimeError(f"verify.py failed ({r.returncode})\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
-        if r.returncode == 3:
-            print("  ACCEPTANCE BLOCKED by regressions: " + r.stderr.strip().splitlines()[-1])
-        # Exit 5 of check_coverage.py: own line coverage below build.yaml quality.line_coverage_min (off-boarding
-        # run 6: 306 of 306 scenarios with 33.6 % against 80 %). Same rule: go on, not accepted.
+        # check_coverage.py exit 5: own line coverage below build.yaml quality.line_coverage_min.
         c = self.sh([sys.executable, PIPE / "check_coverage.py", self.comp_name, str(self.dir)], check=False)
         if c.returncode not in (0, 5):
             raise RuntimeError(f"check_coverage.py failed ({c.returncode})\n{c.stdout[-2000:]}\n{c.stderr[-2000:]}")
-        if c.returncode == 5:
-            print("  ACCEPTANCE BLOCKED by own test coverage: " + c.stdout.strip().splitlines()[-1])
+        if self.dry:
+            return
+        last = lambda p: (p.stdout.strip().splitlines() or [""])[-1]  # noqa: E731
+        _, n_if = self.interface_checks("final")
+        checks = {"stack": {"ok": s.returncode == 0, "line": last(s)},
+                  "coverage": {"ok": c.returncode == 0, "line": last(c)},
+                  "interfaces": {"ok": n_if == 0, "line": f"{n_if} errors in the stub lint and the outbound addresses "
+                                                          "(report/checks/final)"}}
+        (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
+        v = self.sh([sys.executable, PIPE / "acceptance.py", self.comp_name, str(self.dir)], check=False)
+        if v.returncode not in (0, 7):
+            raise RuntimeError(f"acceptance.py failed ({v.returncode})\n{v.stdout[-2000:]}\n{v.stderr[-2000:]}")
+        print("  " + last(v))
+        self.mark("verify", verdict=last(v).split(":")[0])
 
     def s_design(self):
         text, rec = self.agent("design", "design_70c", self.fill(brief("70-verify.md", "## 70c: brief")), [self.dir / "build"])
@@ -571,6 +781,10 @@ class Run:
             if src.exists():
                 shutil.copytree(src, dest / name, ignore=skip)
         shutil.copy(self.dir / "RUN.json", dest / "RUN.json")
+        env = self.dir / "build/work/.env"
+        if env.exists() and (dest / "build").exists():
+            (dest / "build/.env.example").write_text(env_example(env.read_text(encoding="utf-8")), encoding="utf-8")
+            print("  build/.env.example written: names from .env, new random test values for passwords and secrets")
         home = str(Path.home())
         for f in dest.rglob("*"):
             if f.is_file() and f.stat().st_size < 20_000_000:
@@ -583,13 +797,30 @@ class Run:
         leaks = [str(f) for f in dest.rglob("*") if f.name.startswith(".env") or f.suffix in (".pem", ".key")]
         gl = shutil.which("gitleaks")
         if gl:
-            r = subprocess.run([gl, "dir", str(dest), "--no-banner", "--redact", "--exit-code", "3"], capture_output=True, text=True)
+            r = subprocess.run([gl, "dir", str(dest), "--no-banner", "--redact", "--exit-code", "3",
+                                "--config", str(code_scan.GITLEAKS_CONFIG)], capture_output=True, text=True)
             if r.returncode == 3:
                 leaks.append("gitleaks: " + r.stdout[-1500:])
         if leaks:
             raise RuntimeError("export stopped, possible secrets:\n" + "\n".join(leaks))
         files = sum(1 for f in dest.rglob("*") if f.is_file())
         print(f"  {files} files exported" + ("" if gl else " (gitleaks not installed: only file names were checked)"))
+
+
+def env_example(text):
+    """A .env.example for an exported build (11 Dec 2026): the export leaves .env out, so a fresh clone could not
+    start a stack that reads its test passwords from .env (Off-boarding run 7). Same names and comments; values of
+    passwords, secrets, keys and tokens replaced by new random ones, other values (subnets, ports, names) kept."""
+    import secrets as _s
+    out = ["# Copy to .env before 'docker compose up': cp .env.example .env",
+           "# Test-only values for a local stack, generated by the factory export. Never use them anywhere else.", ""]
+    for ln in text.splitlines():
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", ln)
+        if m and re.search(r"PASS|SECRET|TOKEN|PWD|(^|_)KEY($|_)", m.group(1), re.I):
+            out.append(f"{m.group(1)}=test-{_s.token_hex(12)}")
+        else:
+            out.append(ln)
+    return "\n".join(out) + "\n"
 
 
 _RUN_LOCK = None  # kept open for the life of the process; the OS frees the lock when it ends, also on a crash
@@ -624,6 +855,7 @@ def main():
     ap.add_argument("--from", dest="start", choices=STEPS)
     ap.add_argument("--only")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--reseal", metavar="WHY", help="take a new suite seal first: a person changed the suite on purpose")
     ap.add_argument("--agents", help="a YAML agents section laid over build.yaml for this run (for example a local model)")
     a = ap.parse_args()
     r = Run(a.component, a.run, a.dry_run, a.agents)
@@ -649,6 +881,8 @@ def main():
         if a.agents:
             st["agents_overlay"] = {"file": a.agents, "agents": {k: v for k, v in r.ag.items() if k != "env"}}
         (r.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    if a.reseal and not a.dry_run:
+        r.seal("reseal by a person", reason=a.reseal)
     for s in steps:
         if s == "prepare" and r.dir.exists() and not a.dry_run:
             print("prepare: workspace exists, skipped")
@@ -657,7 +891,11 @@ def main():
         t0 = time.time()
         r.mark(s, status="running", start=now())
         try:
+            if s in SEAL_CHECKED:
+                r.check_seal(s)
             getattr(r, f"s_{s}")()
+            if s in SEAL_AFTER:
+                r.seal(s)
         except Exception as e:  # noqa: BLE001
             r.mark(s, status="failed", end=now(), error=str(e)[:2000])
             sys.exit(f"step {s} failed: {e}\nResume with: ./factory run {a.component} {a.run} --from {s}")

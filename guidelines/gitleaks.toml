@@ -1,0 +1,23 @@
+# gitleaks settings for the factory (code_scan.py and the export step).
+# The default rules, minus scanner output: Trivy and Semgrep reports list package names such as
+# "org.keycloak:keycloak-core" that the generic-api-key rule reads as keys (Schema Manager run 2, 11 Dec 2026).
+# Also test material (Onboarding run 6, 11 Dec 2026): suite reports, where tags such as AC_SIMPL-5114_AC6 read as keys;
+# Trivy reports (public GPG key ids of base images); and the test stack's Keycloak realms and stack.sh, which hold
+# the client secrets of the local test realm by design. Real secrets belong in .env, which the export never copies.
+title = "spec-factory"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "scanner reports, not code"
+paths = [
+  '''(^|/)trivy-[^/]*\.json$''',
+  '''(^|/)security-scan/''',
+  '''(^|/)report/security/''',
+  '''(^|/)security/[^/]*/(semgrep|gitleaks)\.json$''',
+  '''(^|/)tests/(work/)?reports/''',
+  '''(^|/)reports/trivy/''',
+  '''(^|/)keycloak/[^/]*realm[^/]*\.json$''',
+  '''(^|/)build/(work/)?stack\.sh$''',
+]

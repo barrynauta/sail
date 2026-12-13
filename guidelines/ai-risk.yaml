@@ -64,11 +64,13 @@ providers:
   gpt-at-ec:          {class: ec-internal, max_level: 2, note: GPT@EC on the AI@EC Platform, cleared for PA and CU}
   ai-at-ec-mistral:   {class: ec-internal, max_level: 3, note: Mistral models on the AI@EC Platform, cleared for PA, CU and SNC}
   ollama-local:       {class: local, max_level: 2, note: a local model through Ollama on a managed machine}
+  ollama-cloud:       {class: external-corporate, max_level: 1, note: open-weight models (DeepSeek, Kimi, GLM) on Ollama's cloud through the local daemon; outside the EU; public material only (added 11 Dec 2026)}
 
 # Model names in agents.model and agents.models, first match wins. provider: run means the run's
 # provider (agents.provider, or what agents.command implies). A model that matches nothing fails the gate.
 models:
   - {pattern: '^(|default|sonnet|opus|haiku|fable|claude-.*)$', provider: run}
+  - {pattern: '^ollama-cloud/.*', provider: ollama-cloud}
   - {pattern: '^(ollama/|ollama:).*', provider: ollama-local}
   - {pattern: '^gpt-at-ec.*', provider: gpt-at-ec}
   - {pattern: '^(mistral|devstral|codestral|magistral).*', provider: ai-at-ec-mistral}

@@ -104,7 +104,11 @@ Each step has a fixed input, a fixed output and, where needed, a gate. Two digit
 | 45 | Suite review: a second reader checks every scenario against the decisions (over- and under-assertion, misreadings, fragile checks) before the suite judges a build; the test writer fixes or rejects each finding | [`45-suite-review.md`](./pipeline/45-suite-review.md) |
 | 70 | Verify: results traced to criteria, decisions and rules; API fuzzing from the OpenAPI; load test of the quality targets; independent design review (70c); final report | [`70-verify.md`](./pipeline/70-verify.md), [`verify.py`](./pipeline/verify.py), [`fuzz_api.py`](./pipeline/fuzz_api.py) |
 
-**One command for a build run:** `./factory run <component> <run>` ([`run.py`](./pipeline/run.py)) runs steps 40 to 70 in order: the agents headless through the Claude Code CLI (40 and 50 in parallel), the suites through the suite's `run.sh`, the stack through the build's `stack.sh`, the scans, fuzzing, load test, verification, design review and report, and a safe export into the project. It keeps the state per step in `RUN.json` (with model, cost and duration per agent), so `--from <step>` resumes after a failure; `--dry-run` prints the plan. Each agent gets deny rules for what its brief says it may not read.
+**One command for a build run:** `./factory run <component> <run>` ([`run.py`](./pipeline/run.py)) runs steps 40 to 70 in order: the agents headless through the Claude Code CLI (40 and 50 in parallel), the suites through the suite's `run.sh`, the stack through the build's `stack.sh`, the scans, fuzzing, load test, verification, design review and report, and a safe export into the project. It keeps the state per step in `RUN.json` (with model, cost and duration per agent), so `--from <step>` resumes after a failure; `--dry-run` prints the plan. Each agent gets deny rules for what its brief says it may not read. Once the test side is done (after steps 45 and 60) the engine seals the suite: a SHA-256 per file of `tests/work`, kept in `RUN.json`. Before every later step, and right after the code writer's fix round, it compares, and a changed test stops the run, because the code writer has a shell and agents do edit the tests that judge them (ImpossibleBench, METR). A person who fixes a test bug takes a new seal with `--reseal "why"`. The scans step also runs Semgrep (OWASP, Java and TypeScript rule sets) and gitleaks on the build ([`code_scan.py`](./pipeline/code_scan.py)), and the fix round runs them before and after the code writer: asking a model to improve its code can add vulnerabilities (Shukla et al. 2025 measured +37.6 % after five rounds), and eu-LISA's 2026 report on generative AI in software development asks for static analysis and a secret scan of AI code. New findings since the start of the cycle are an observed check (`security` in `report/acceptance.md`), never a blocker in this cycle.
+
+**Interface checks (13 December 2026).** Off-boarding run 8 called a neighbour on the wrong path, and a catch-all test stub answered it anyway, so all tests looked at the same wrong picture. Now `prepare` writes `input/INTERFACES.md`, the full path of every operation in the input specifications ([`interfaces.py`](./pipeline/interfaces.py)); the stub lint flags stubs that answer what no specification has ([`stub_lint.py`](./pipeline/stub_lint.py)); the outbound check compares the paths the build calls, in its code and in the stub journals, with the specifications ([`outbound_check.py`](./pipeline/outbound_check.py)); and the fix round first gets the failures grouped by cause ([`failure_groups.py`](./pipeline/failure_groups.py)) and these findings. The result is the observed check `interfaces`.
+
+**Held-out check (12 December 2026).** [`verify_build.py`](./pipeline/verify_build.py) runs black-box checks that live outside the project and the runs, so no agent can read them: `./factory verify_build <component> <run> --checks <folder>` writes `report/heldout.md` (PASS, FAIL, INCONCLUSIVE when the environment is at fault).
 
 In the briefs, `{ENGINE}` is this repository, `{PROJECT}` the project folder and `{COMPONENT}` the component name.
 
@@ -123,6 +127,29 @@ What is not disposable:
 - **Stored data** and the way it moves from one version to the next. A new build must read the data of the old one.
 - **Published contracts.** A regenerated build keeps the contract, or the change follows the versioning rules (MACH-05, MSV-11).
 - **Urgent security fixes.** Until regenerating is as fast as patching, a fix may go into the build first; the specification or decision follows, so the next build keeps it.
+- **An accepted build within a cycle.** Generating again is not yet repeatable: a new build brings old bugs back and new ones in. So within a cycle, an accepted build is the baseline and fixes are patches on it. Generate again when the specification changes (next section).
+
+## Good enough: when a run is done (10 December 2026)
+
+The factory ran in circles. Every round added a check, every check found something, and any single finding blocked the run, so every run ended with new blockers. Off-boarding run 6 passed 306 of 306 scenarios; run 7 added coverage and "failed" on new findings. Onboarding runs 4, 5 and 6 each ended on a different blocker. The fix is one fixed definition and a stop rule, as in a normal release with release notes.
+
+**Definition.** A run is good enough when three measured checks hold:
+
+1. No earlier bug comes back: every regression test passes, unless a person marked that bug as minor.
+2. Fuzzing causes no server error.
+3. At least 90 % of the tested criteria pass all their tests.
+
+Everything else goes on the known-issues list, which every run gets, and never decides: technology stack, coverage, accessibility, scans, design review, unstable scenarios, failed scenarios below the 90 % line, and questions for the owners. The verdict has two values, GOOD ENOUGH or NOT GOOD ENOUGH, written by `pipeline/acceptance.py` to `report/acceptance.md`. The report also says who made the build: "factory alone", or "factory plus operator" with the number of hand fixes, their kind and how many the factory has taken over since (a specification, the engine, a check or a prompt now catches them). Hand fixes are allowed and never decide; the count shows whether the factory needs fewer of them run after run. They are listed in `report/OPERATOR-PATCH.md` (or `HAND-FIXES.md`) and counted by [`operator_fixes.py`](./pipeline/operator_fixes.py).
+
+**Rules around it.**
+
+- **One bar per cycle.** The definition and its numbers are frozen when a cycle starts (`acceptance` in build.yaml). A new check is reported only, for the whole cycle; it can join the three in the next cycle, by a person's decision.
+- **Four kinds of failure, four routes.** A build bug is fixed and becomes a regression (column `Severity` in REGRESSIONS.md: blocker, major or minor; none means major; only a person sets minor). A test bug is fixed in the suite, with no new build. A spec gap goes to the owners. An environment fault is noted.
+- **Patch, do not regenerate.** A good enough build is the baseline of the cycle. `./factory baseline <component> <baseline-run> <new-run>` copies it, and `./factory run <component> <new-run> --from stack` runs one fix round and the checks again. Generate from scratch only when the specification changes.
+- **Stop rule.** At most 2 patch rounds per cycle. After that a person decides: take the build with its known issues, or escalate the blocker. There is no third round.
+- **For a replacement, compare with upstream too:** the same tests on both. Onboarding run 6 passes 431 of 436 API scenarios, upstream 3.0.4 passes 217.
+
+First baselines, judged on 10 December 2026: Off-boarding run 7, Onboarding run 6 and Schema Manager run 2 are GOOD ENOUGH. Schema Manager is close to the line (91.0 % of the tested criteria). Off-boarding run 8 (13 December 2026) meets every check, blocking and observed (208 of 208 criteria, 0 unstable, stack 46 of 46, held-out 54 of 54), as factory plus operator: 13 hand fixes, 2 of them taken over by the factory.
 
 ## Where the factory fits in the life cycle
 
@@ -159,6 +186,12 @@ The inner ring, the guidelines and patterns, is set up once by people and upgrad
 What moves along the steps is who writes the first version, not who decides. In the early steps people hold the intent; in the later steps AI writes from the specification and people check through tests, reviews and gates. The shares are indicative, based on the runs so far, not measured.
 
 **"People write" means human-dictated.** A person decides what the text says. AI may help to write it down, word it and check it, but the content is the person's. Blue in both diagrams means exactly that.
+
+### Another model for one step (11 December 2026)
+
+Every agent step runs through the Claude Code CLI, so a step can run on another model by pointing that CLI elsewhere. `./factory run <component> <run> --agents F.yaml` lays an agents section over `build.yaml` for one run: the model per step, the provider and the environment for the CLI. Three providers are known to the AI risk check (`guidelines/ai-risk.yaml`): Anthropic, `ollama-local` (a model on this machine, nothing leaves it) and `ollama-cloud` (open-weight models on Ollama Cloud, called as `ollama-cloud/<model>:cloud` through the local Ollama daemon). Ollama Cloud runs outside the EU, so it gets **public material only**: Simpl's stories and specs are public, internal mails and documents are not. Its cost is left to Ollama's billing; the run records the tokens per step.
+
+The test is a swap of one student, not of the exam: in an off-boarding run, DeepSeek V4 Pro writes the code and the tests stay those of run 7, unchanged and sealed, so the score compares with Claude's directly. Anything a person changes in that code is written down in the run's `HAND-FIXES.md` and counts against the model. Results: DeepSeek V4 Pro is NOT GOOD ENOUGH after two fix rounds (156 of 208 criteria pass, 75 %; held-out 53 of 54; one hand fix); Mistral stopped after its first fix round (37 of 208).
 
 ### Other spec-driven initiatives
 
@@ -221,7 +254,7 @@ The questions a newcomer to testing would ask on the first day, answered honestl
 | # | Question | Answer today | Proposed fix | Status |
 |---|---|---|---|---|
 | 1 | Does every bug get a test? | Yes for coding bugs, since 9 Dec 2026: the component's `regressions/` register, taken into every suite (steps 40, 45, 70). Spec gaps go to a decision. | Done | done |
-| 2 | Does an old bug that comes back stop the release? | Yes, since 9 Dec 2026: a failing regression, or a live one without a scenario, makes `verify.py` write "Acceptance: blocked" (exit 3); the run still gets its report. | Only a person lifts it: a decision with status `approved` or `confirmed`, named in `Retired by` of the register | done |
+| 2 | Does an old bug that comes back stop the release? | Yes, since 9 Dec 2026: `verify.py` lists a failing regression, or a live one without a scenario (exit 3), and `acceptance.py` decides by its severity: blocker and major stop the run, minor does not (since 10 Dec 2026). The run still gets its report. | Only a person lifts it: a decision with status `approved` or `confirmed`, named in `Retired by` of the register | done |
 | 3 | Does someone check the tests themselves, not only whether they pass? | In the experiment: a second agent reviews the suite (step 45), which is enough for now (Barry, 9 Dec 2026). | Beyond the experiment: a person reads the tests (human in the loop, always) | decided: agent now, person later |
 | 4 | Does the generated code run anywhere outside the factory? | Only off-boarding, on the full Simpl stack (49 of 49 smoke). Vocabulary Manager and Onboarding ran only against their stubs, and Onboarding's suite against upstream. | Every accepted build runs once on a real stack before it is called done, with the smoke results in the run report (agreed 9 Dec 2026) | agreed, to build |
 | 5 | Are the results stable, or do some tests pass one time and fail the next? | Since 9 Dec 2026: step `rerun` runs the API and UI suites a second time on the same build (`reports/rerun/`); `verify.py` counts a scenario whose result changed as unstable and failed, and lists it. Off with `tests.rerun: false` in build.yaml. | Done | done |
@@ -230,11 +263,11 @@ The questions a newcomer to testing would ask on the first day, answered honestl
 
 ## Technology stack, part of the specifications
 
-The libraries, their versions and the repository layout are part of the specifications: the outer layer, next to the API, coding and security guidelines (Barry, 9 Dec 2026). Each component names the stack of its upstream domain in `build.yaml` (`technology_stack: guidelines/technology-stack-<domain>.yaml`; `project.yaml` may give a default), taken from the upstream components of that domain and frozen with a date. Domains differ upstream: participant management is Angular with EUI, the data domain Vue. `prepare_run.py` gives it to the code writer and the test writers; the code writer builds on exactly that stack. `check_stack.py` (step 70a) compares every `pom.xml` and `package.json` of the build with it, and checks the repository layout; a mismatch blocks acceptance like a returning bug, unless a decision a person approved allows it. Decisions about the stack have the level `guidelines`. Tested 9 Dec 2026: the upstream Identity Provider passes 46 of 46 checks, Off-boarding run 5 (built on a stack of its own choosing) 6 of 46.
+The libraries, their versions and the repository layout are part of the specifications: the outer layer, next to the API, coding and security guidelines (Barry, 9 Dec 2026). Each component names the stack of its upstream domain in `build.yaml` (`technology_stack: guidelines/technology-stack-<domain>.yaml`; `project.yaml` may give a default), taken from the upstream components of that domain and frozen with a date. Domains differ upstream: participant management is Angular with EUI, the data domain Vue. `prepare_run.py` gives it to the code writer and the test writers; the code writer builds on exactly that stack. `check_stack.py` (step 70a) compares every `pom.xml` and `package.json` of the build with it, and checks the repository layout; a mismatch is an observed check since the good enough bar (10 Dec 2026): reported, not blocking. A decision a person approved can allow a deviation: with a field `stack_deviation` (`items`, optionally `runs`) in `decisions.json`, the row shows "approved" with the decision id. Decisions about the stack have the level `guidelines`. Tested 9 Dec 2026: the upstream Identity Provider passes 46 of 46 checks, Off-boarding run 5 (built on a stack of its own choosing) 6 of 46.
 
 ## Engine rules
 
-Next to each project's own guidelines, every project gets the engine rules ([`guidelines/rules.md`](./guidelines/rules.md), 177 rules, built by [`guidelines/build_rules.py`](./guidelines/build_rules.py)):
+Next to each project's own guidelines, every project gets the engine rules ([`guidelines/rules.md`](./guidelines/rules.md), 178 rules, built by [`guidelines/build_rules.py`](./guidelines/build_rules.py)):
 
 | Prefix | What | Source |
 |---|---|---|
@@ -256,4 +289,4 @@ Python 3.11 or later with PyYAML. Step 70 also uses Schemathesis 4.x for API fuz
 
 ## Writing rules
 
-Everything the factory writes uses plain English and short sentences, without em-dashes or en-dashes. Findings cite ids and judge the specification, never the people who wrote it.
+Everything the factory writes uses plain English and short sentences. Findings cite ids and judge the specification, never the people who wrote it.
