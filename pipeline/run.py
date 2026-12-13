@@ -509,7 +509,7 @@ class Run:
             groups_md = failure_groups.to_md(failure_groups.groups(reports))
             checks_md, _ = self.interface_checks("before-fix")
             (self.dir / "report/checks/before-fix/failure-groups.md").write_text(groups_md, encoding="utf-8")
-            found = "\n# Engine findings\n\n" + groups_md + "\n" + checks_md
+            found = "\n# Engine findings\n\n" + groups_md + "\n" + checks_md + self.stack_findings()
         prompt = (self.fill(brief("50-code-writer.md", "## 55: fix round")) + found
                   + "\n## Failed scenarios\n\n" + bugs + "\n")
         session = ((self.state().get("steps") or {}).get("write", {}).get("write_code") or {}).get("session_id")
@@ -534,6 +534,27 @@ class Run:
         self.suite("api")
         self.check_api_ran()
         self.suite("ui")
+
+    def stack_findings(self):
+        """The technology stack check before the fix round (13 Dec 2026): Off-boarding run 8 missed six standard
+        repository files and a required library; the stack check found them only at verify, after the fix round, so
+        a person added them by hand. Now the code writer gets the mismatches with the failed scenarios."""
+        out = self.dir / "report/checks/before-fix"
+        self.sh([sys.executable, PIPE / "check_stack.py", self.comp_name, str(self.dir), "--out", str(out)], check=False)
+        try:
+            rows = json.loads((out / "stack.json").read_text(encoding="utf-8")).get("rows", [])
+        except (OSError, ValueError):
+            return ""
+        bad = [r for r in rows if not r.get("ok")]
+        if not bad:
+            return ""
+        md = ["", f"## Technology stack: {len(bad)} of {len(rows)} checks do not match", "",
+              "The stack is part of the specifications (input/technology-stack.yaml). Make the build follow it, or say in "
+              "DEVIATIONS.md why it cannot; only a person can approve a deviation.", "",
+              "| Area | Check | Expected | Found |", "|---|---|---|---|"]
+        md += [f"| {r['area']} | {r['check']} | {r['expected']} | {r['found']} |" for r in bad]
+        print(f"  stack before the fix round: {len(bad)} of {len(rows)} checks do not match", flush=True)
+        return "\n".join(md) + "\n"
 
     def s_rerun(self):
         """Run the API and UI suites a second time on the same build (9 Dec 2026). The second results go to

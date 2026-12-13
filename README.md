@@ -6,7 +6,7 @@ A pipeline that reads a set of software specifications (user stories with accept
 
 ## Presentation
 
-A general introduction in 14 slides: the problem, the idea, how a run works, results on a first component, what it can do and its limits. [PowerPoint](./presentations/spec-factory.pptx) · [PDF](./presentations/spec-factory.pdf). A plain-words explainer and a Simpl-specific deck are in [simpl-local](https://github.com/barrynauta/simpl-local/tree/main/simpl-spec-factory).
+A short introduction in four slides, without technical details: the seven steps around the spec, how much AI does in the governance ring, how much AI writes per step, and what the experiment shows so far. [PowerPoint](./presentations/spec-factory.pptx) · [PDF](./presentations/spec-factory.pdf). A plain-words explainer and a Simpl-specific deck are in [simpl-local](https://github.com/barrynauta/simpl-local/tree/main/simpl-spec-factory).
 
 ## Engine and project
 
