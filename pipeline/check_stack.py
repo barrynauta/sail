@@ -20,7 +20,8 @@ a field stack_deviation, {"items": ["spring-boot-starter-data-jpa"], "runs": ["s
 turns each not matching row whose check names one of the items into "approved (D<id>)"; it no longer counts as
 a mismatch. "runs" is optional: without it the deviation holds for every run of the component.
 
-Run: python3 check_stack.py <component> <run-folder>
+Run: python3 check_stack.py <component> <run-folder> [--out <folder>]   (default <run>/report; the fix round
+uses report/checks/before-fix)
 """
 import json
 import re
@@ -103,7 +104,7 @@ def main():
     # The component's build.yaml names its domain's stack; project.yaml may give a default.
     rel = (yaml.safe_load((component_dir(comp) / "build.yaml").read_text(encoding="utf-8")) or {}).get("technology_stack") \
         or CFG.get("technology_stack")
-    out = run / "report"
+    out = Path(sys.argv[sys.argv.index("--out") + 1]).expanduser() if "--out" in sys.argv else run / "report"
     out.mkdir(parents=True, exist_ok=True)
     if not rel or not (ROOT / rel).exists():
         (out / "stack.md").write_text("# Technology stack check\n\nNo `technology_stack` in build.yaml or project.yaml: not checked.\n")
