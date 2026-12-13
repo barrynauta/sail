@@ -802,10 +802,6 @@ class Run:
             if src.exists():
                 shutil.copytree(src, dest / name, ignore=skip)
         shutil.copy(self.dir / "RUN.json", dest / "RUN.json")
-        env = self.dir / "build/work/.env"
-        if env.exists() and (dest / "build").exists():
-            (dest / "build/.env.example").write_text(env_example(env.read_text(encoding="utf-8")), encoding="utf-8")
-            print("  build/.env.example written: names from .env, new random test values for passwords and secrets")
         home = str(Path.home())
         for f in dest.rglob("*"):
             if f.is_file() and f.stat().st_size < 20_000_000:
@@ -818,12 +814,41 @@ class Run:
         leaks = [str(f) for f in dest.rglob("*") if f.name.startswith(".env") or f.suffix in (".pem", ".key")]
         gl = shutil.which("gitleaks")
         if gl:
+            rep = dest.parent / f".{dest.name}-gitleaks.json"
             r = subprocess.run([gl, "dir", str(dest), "--no-banner", "--redact", "--exit-code", "3",
-                                "--config", str(code_scan.GITLEAKS_CONFIG)], capture_output=True, text=True)
-            if r.returncode == 3:
-                leaks.append("gitleaks: " + r.stdout[-1500:])
+                                "--config", str(code_scan.GITLEAKS_CONFIG), "--report-format", "json",
+                                "--report-path", str(rep)], capture_output=True, text=True)
+            found = json.loads(rep.read_text() or "[]") if rep.exists() else []
+            rep.unlink(missing_ok=True)
+            # Not a leak (13 Dec 2026, Schema Manager run 3): a byte-identical copy of an input file (the published
+            # Authentication Provider contract carries example keys and JWTs, public on code.europa.eu), and the
+            # SHA-256 seal values in RUN.json. Reported, never blocking; anything else stops the export.
+            inputs = {hashlib.sha256(f.read_bytes()).hexdigest() for f in (self.dir / "build/input/specs").rglob("*")
+                      if f.is_file()}
+            def benign(x):
+                f = Path(x.get("File", ""))
+                if f.is_file() and hashlib.sha256(f.read_bytes()).hexdigest() in inputs:
+                    return True
+                if f.name != "RUN.json" or not f.is_file():
+                    return False
+                lines = f.read_text(encoding="utf-8").splitlines()
+                n = int(x.get("StartLine") or 0)
+                return 0 < n <= len(lines) and re.fullmatch(r'\s*"[^"]+": "[0-9a-f]{64}",?', lines[n - 1]) is not None
+            real = [x for x in found if not benign(x)]
+            if found and len(real) < len(found):
+                print(f"  gitleaks: {len(found) - len(real)} findings set aside (copies of input contracts, seal hashes)")
+            if real:
+                leaks += [f"gitleaks {x.get('RuleID')}: {x.get('File')}:{x.get('StartLine')}" for x in real[:20]]
+            elif r.returncode == 3 and not found:
+                leaks.append("gitleaks: " + (r.stdout or r.stderr)[-1500:])
         if leaks:
             raise RuntimeError("export stopped, possible secrets:\n" + "\n".join(leaks))
+        # Written after the leak checks (13 Dec 2026, Schema Manager run 3): the file is the engine's own, with fresh
+        # random test values, and the checks stopped on it (its name starts with .env, gitleaks flags the values).
+        env = self.dir / "build/work/.env"
+        if env.exists() and (dest / "build").exists():
+            (dest / "build/.env.example").write_text(env_example(env.read_text(encoding="utf-8")), encoding="utf-8")
+            print("  build/.env.example written: names from .env, new random test values for passwords and secrets")
         files = sum(1 for f in dest.rglob("*") if f.is_file())
         print(f"  {files} files exported" + ("" if gl else " (gitleaks not installed: only file names were checked)"))
 

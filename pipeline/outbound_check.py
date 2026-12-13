@@ -79,6 +79,12 @@ def static(run_dir):
                 prefix = ps[:len(ps) - len(interfaces.segs(o["path"]))]
                 if not any(re.fullmatch(r"v\d+", s) for s in prefix):
                     continue  # a prefix without a version segment: a UI route or a stack prefix, not a server path
+            if st == "NEAR_MISS":
+                line = text.count("\n", 0, m.start()) + 1
+                out.append({"rule": st, "level": "error", "where": f"{p.relative_to(run_dir)}:{line}", "call": lit,
+                            "spec": f"{o['method']} {o['full']}", "spec_file": o["file"],
+                            "why": f"spelt differently from the specification, which says {o['path']}"})
+                continue
             if st in ("BASE_DIFFERS", "RELATIVE"):
                 line = text.count("\n", 0, m.start()) + 1
                 out.append({"rule": st, "level": "error" if st == "BASE_DIFFERS" else "info",
@@ -160,6 +166,9 @@ def journal(run_dir, journals):
                         "why": (f"stack prefix /{'/'.join(prefix)} in place of the server path {o['base']}: fine only "
                                 f"when the base URL in production ends with {o['base']}") if fixed else
                         f"ends with {o['path']} but not with the server path {o['base']}: the specification says {o['full']}"})
+        elif st == "NEAR_MISS":
+            out.append({**base, "rule": st, "level": "error", "spec": f"{o['method']} {o['full']}", "spec_file": o["file"],
+                        "why": f"spelt differently from the specification, which says {o['path']}"})
         elif st == "UNKNOWN":
             out.append({**base, "rule": st, "level": "warning", "why": "no operation in the input specifications matches"})
     return out

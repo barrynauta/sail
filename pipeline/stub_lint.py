@@ -113,6 +113,10 @@ def lint(run_dir):
                                     "right only if production configures the base URL with it") if fixed else
                                    f"ends with {o['path']} but not with the server path {o['base']}: the specification "
                                    f"says {o['full']}"})
+            elif st == "NEAR_MISS":
+                out.append({**base, "rule": "NEAR_MISS", "level": "error", "spec": f"{o['method']} {o['full']}",
+                            "spec_file": o["file"],
+                            "why": f"spelt differently from the specification, which says {o['path']}"})
             elif st == "UNKNOWN":
                 out.append({**base, "rule": "NO_SPEC", "level": "warning",
                             "why": f"no operation in the input specifications matches {method} {tpl}"})
