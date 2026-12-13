@@ -13,7 +13,9 @@ the columns Where and What is read; one row is one hand fix. Two optional column
   Taken over by   where the factory now catches or prevents it, e.g. "engine ff28512 (stub lint)" or
                   "spec D108"; empty, "none" or "-" means open: the next run may need the same fix
 
-No OPERATOR-PATCH.md means no hand fix was recorded: the run is factory alone.
+Also read: HAND-FIXES.md in the run folder (the other-model runs, 11 Dec 2026), one numbered section
+"## N. title" per fix with a "- Where:" line; other sections are notes, not fixes. No file means no hand fix was
+recorded: the run is factory alone.
 
 Run: python3 operator_fixes.py <run-folder> [<run-folder> ...]   (one line per run, oldest first)
 """
@@ -61,12 +63,35 @@ def rows(patch_md):
     return out
 
 
+def hand_fix_rows(md):
+    """The fixes in a HAND-FIXES.md: numbered sections with a Where line."""
+    out, cur = [], None
+    for ln in md.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^## \d+\.\s*(.+)", ln)
+        if m:
+            cur = {"where": "", "what": m.group(1).strip(), "kind": "", "taken_over": None}
+            out.append(cur)
+        elif ln.startswith("## "):
+            cur = None
+        elif cur is not None and not cur["where"]:
+            w = re.match(r"^- Where:\s*(.+)", ln)
+            if w:
+                cur["where"] = w.group(1).strip()
+            t = re.match(r"^- Taken over by:\s*(.+)", ln)
+            if t and t.group(1).strip().lower() not in OPEN:
+                cur["taken_over"] = t.group(1).strip()
+    for r in out:
+        r["kind"] = guess_kind(r["where"])
+    return out
+
+
 def summary(run_dir):
     """{recorded, fixes, taken_over, open, by_kind, rows} for a run folder."""
-    p = Path(run_dir) / "report" / "OPERATOR-PATCH.md"
-    if not p.exists():
+    run_dir = Path(run_dir).expanduser()
+    p, h = run_dir / "report" / "OPERATOR-PATCH.md", run_dir / "HAND-FIXES.md"
+    if not p.exists() and not h.exists():
         return {"recorded": False, "fixes": 0, "taken_over": 0, "open": 0, "by_kind": {}, "rows": []}
-    rs = rows(p)
+    rs = (rows(p) if p.exists() else []) + (hand_fix_rows(h) if h.exists() else [])
     kinds = {}
     for r in rs:
         kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
