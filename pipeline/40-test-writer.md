@@ -20,6 +20,7 @@ You are the **test writer** of a spec-driven software factory. Write a black-box
 - `input/decisions/decisions.md`, `decisions.json`, `glossary.md`: the decisions of step 30. They win over the specs where they differ. Use the glossary's terms for names in scenarios and steps. A decision marked `overridden_by` or `refined_by` is read together with the later one.
 - `input/specs/`: stories with acceptance criteria, API definitions, business process.
 - `input/specs/reference/`, when present: published contracts of neighbours. A change file in `api/` that says "as published" is read together with the published file: test its parameters (paging, filters) and schemas as written there, and build the stubs from both.
+- `input/specs/reference/seed/`, when present: the fixed data the neighbour stubs serve (vocabularies, participants and the like), in the shapes of the published contracts. Build the stubs on it and test against it; do not invent other neighbour data. The component's own store still starts empty: every scenario makes its own data.
 - `input/ids.json`: every story and acceptance criterion with its id, and every operation id.
 - `input/rules.json`: the rules that apply to building (engine and project rules). Test the ones a black-box test can observe: error format, status codes, headers, limits, authentication and authorisation (for example the `OWA-` rules), health and limits (`NFR-04`, `NFR-07`).
 - `input/cdm/`, when present: the conceptual data model, for the domain terms only; the decisions and the glossary win.
