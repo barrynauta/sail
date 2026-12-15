@@ -146,6 +146,7 @@ Everything else goes on the known-issues list, which every run gets, and never d
 **Rules around it.**
 
 - **One bar per cycle.** The definition and its numbers are frozen when a cycle starts (`acceptance` in build.yaml). A new check is reported only, for the whole cycle; it can join the three in the next cycle, by a person's decision.
+- **When a cycle starts.** A new cycle starts with a new release of the specifications, or by a decision of the AI team, for example to make an observed check blocking. Not by the calendar. `acceptance.cycle` records the date the current bar was frozen; the cycle of 10 December 2026 is still running.
 - **Four kinds of failure, four routes.** A build bug is fixed and becomes a regression (column `Severity` in REGRESSIONS.md: blocker, major or minor; none means major; only a person sets minor). A test bug is fixed in the suite, with no new build. A spec gap goes to the owners. An environment fault is noted.
 - **Patch, do not regenerate.** A good enough build is the baseline of the cycle. `./factory baseline <component> <baseline-run> <new-run>` copies it, and `./factory run <component> <new-run> --from stack` runs one fix round and the checks again. Generate from scratch only when the specification changes.
 - **Stop rule.** At most 2 patch rounds per cycle. After that a person decides: take the build with its known issues, or escalate the blocker. There is no third round.
