@@ -189,6 +189,23 @@ class Run:
                 rules.append(f"{tool}(/{p}/**)")
         return rules
 
+    def safe_chain_env(self, label):
+        """Aikido Safe Chain (17 Dec 2026): put its shims first on PATH, so every npm, npx, yarn, pnpm and pip install
+        an agent runs goes through a local proxy that blocks known malware (checked against the public Aikido Intel
+        list; tokenless, no build data sent). Trivy only finds known vulnerabilities after the install; this stops a
+        malicious package before its install scripts run. Maven is not covered. Off with security.safe_chain: false in
+        build.yaml; missing shims (safe-chain setup-ci not run) are noted, nothing stops. A mirror of the malware list
+        can be set with SAFE_CHAIN_MALWARE_LIST_BASE_URL. The log goes to report/security/safe-chain-<label>.log."""
+        if (self.prof.get("security") or {}).get("safe_chain") is False:
+            return {}
+        shims = Path(os.environ.get("SAFE_CHAIN_SHIMS", "~/.safe-chain/shims")).expanduser()
+        if not (shims / "npm").exists():
+            print("  Safe Chain shims not found (run: safe-chain setup-ci); installs are not checked for malware")
+            return {}
+        log = self.dir / "report/security" / f"safe-chain-{label}.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        return {"PATH": f"{shims}{os.pathsep}{os.environ.get('PATH', '')}", "SAFE_CHAIN_LOG_FILE": str(log)}
+
     def agent(self, step, label, prompt, own, resume=None, model_key=None, project_ok=False):
         """One headless agent call. own: the folders it may use. Returns (text, record)."""
         model = (self.ag.get("models") or {}).get(model_key or label) or self.ag.get("model") or ""
@@ -200,7 +217,7 @@ class Run:
         prov = self.ag.get("provider")
         local = prov in ("ollama-local", "ollama-cloud")
         cli_model = model.split("/", 1)[1] if model.startswith(("ollama/", "ollama-cloud/")) else model
-        env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()}}
+        env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()}, **self.safe_chain_env(label)}
         # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
         settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
         cmd = [self.ag.get("command", "claude"), "-p", HEADLESS + prompt, "--output-format", "json",
@@ -413,8 +430,9 @@ class Run:
         if self.dry:
             print(f"  code_scan.py scan build/work report/security/{tag}")
             return None
-        cfg = (self.prof.get("security") or {}).get("semgrep_configs")
-        c = code_scan.scan(self.dir / "build/work", self.dir / "report/security" / tag, cfg)
+        sec = self.prof.get("security") or {}
+        c = code_scan.scan(self.dir / "build/work", self.dir / "report/security" / tag, sec.get("semgrep_configs"),
+                           sec.get("opengrep_configs"))
         print(f"  security scan {tag}: {code_scan.summary(c)}", flush=True)
         return c
 
