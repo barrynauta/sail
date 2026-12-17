@@ -8,7 +8,7 @@ Why: Trivy only checks dependencies and images. Two outside sources asked for mo
   vulnerabilities by 37.6 %. The factory has a fix round and patch rounds, so it compares a scan before
   and after each of them.
 
-  code_scan.py scan <build-dir> <out-dir>          Semgrep + gitleaks; writes semgrep.json, gitleaks.json, counts.json
+  code_scan.py scan <build-dir> <out-dir>          Semgrep + gitleaks + Opengrep; writes semgrep.json, gitleaks.json, opengrep.json, counts.json
   code_scan.py compare <before-dir> <after-dir>    prints the comparison; exit 0 either way
 
 Semgrep runs with the build folder as project root: run from inside ~/src, it took the outer git repository as
@@ -16,11 +16,19 @@ root and skipped every file under a 'build/' path (its default ignore list). Rul
 security.semgrep_configs, default p/owasp-top-ten, p/java, p/typescript (fetched from the Semgrep registry,
 metrics off). gitleaks uses guidelines/gitleaks.toml (the default rules, minus scanner reports).
 
+Opengrep (17 Dec 2026): the open-source fork of Semgrep CE (LGPL 2.1, opengrep/opengrep, Aikido one of its
+maintainers) runs next to Semgrep, on a local copy of the open opengrep-rules (no registry call, nothing leaves the
+machine). Rules: build.yaml security.opengrep_configs, default the java, typescript and javascript folders of
+$OPENGREP_RULES (default ~/src/opengrep-rules). Its findings are kept apart under "observed" and do not enter the
+cycle comparison: the good enough bar is frozen per cycle, so Opengrep only reports until the next cycle decides
+whether it replaces Semgrep in the gate.
+
 A finding is compared by rule, file and the text of the line, not by line number, so moved code is not new.
 Missing tools are recorded as "not run"; nothing here stops a run. The result is an observed check.
 """
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -29,6 +37,8 @@ from pathlib import Path
 ENGINE = Path(__file__).resolve().parent.parent
 GITLEAKS_CONFIG = ENGINE / "guidelines" / "gitleaks.toml"
 DEFAULT_CONFIGS = ["p/owasp-top-ten", "p/java", "p/typescript"]
+OPENGREP_RULES = Path(os.environ.get("OPENGREP_RULES", "~/src/opengrep-rules")).expanduser()
+OPENGREP_DEFAULT = ["java", "typescript", "javascript"]
 EXCLUDE = ["node_modules", "target", "dist", "build", ".venv", ".angular", "coverage", "security-scan"]
 
 
@@ -36,10 +46,10 @@ def _fp(*parts):
     return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:16]
 
 
-def scan(build, out, configs=None):
+def scan(build, out, configs=None, opengrep_configs=None):
     build, out = Path(build), Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    counts = {"semgrep": None, "secrets": None, "findings": {}}
+    counts = {"semgrep": None, "secrets": None, "opengrep": None, "findings": {}, "observed": {}}
     sg = shutil.which("semgrep")
     if sg and build.exists():
         cmd = [sg, "scan", "--metrics", "off", "--no-git-ignore", "--project-root", ".", "--quiet", "--json",
@@ -60,6 +70,29 @@ def scan(build, out, configs=None):
                 "line": r.get("start", {}).get("line")}
         counts["semgrep"] = {"total": len(data.get("results", [])), "by_severity": by_sev,
                              "errors": len(data.get("errors", [])), "configs": configs or DEFAULT_CONFIGS}
+    og = shutil.which("opengrep") or (str(Path("~/.local/bin/opengrep").expanduser())
+                                      if Path("~/.local/bin/opengrep").expanduser().exists() else None)
+    og_cfgs = [str(Path(c).expanduser()) if "/" in c else str(OPENGREP_RULES / c)
+               for c in (opengrep_configs or OPENGREP_DEFAULT)]
+    og_cfgs = [c for c in og_cfgs if Path(c).exists()]
+    if og and og_cfgs and build.exists():
+        cmd = [og, "scan", "--no-git-ignore", "--project-root", ".", "--quiet", "--json", "-o", str(out / "opengrep.json")]
+        for c in og_cfgs:
+            cmd += ["--config", c]
+        for e in EXCLUDE:
+            cmd += ["--exclude", e]
+        subprocess.run(cmd + ["."], cwd=build, capture_output=True, text=True, timeout=1800)
+        data = json.loads((out / "opengrep.json").read_text() or "{}") if (out / "opengrep.json").exists() else {}
+        by_sev = {}
+        for r in data.get("results", []):
+            sev = r.get("extra", {}).get("severity", "INFO")
+            by_sev[sev] = by_sev.get(sev, 0) + 1
+            line = (r.get("extra", {}).get("lines") or "").strip()
+            counts["observed"][_fp("opengrep", r["check_id"], r["path"], line)] = {
+                "tool": "opengrep", "rule": r["check_id"].split(".")[-1], "severity": sev, "file": r["path"],
+                "line": r.get("start", {}).get("line")}
+        counts["opengrep"] = {"total": len(data.get("results", [])), "by_severity": by_sev,
+                              "errors": len(data.get("errors", [])), "configs": og_cfgs}
     gl = shutil.which("gitleaks")
     if gl and build.exists():
         rep = out / "gitleaks.json"
@@ -94,7 +127,9 @@ def summary(c):
     else:
         s = f"Semgrep {sg['total']} (" + ", ".join(f"{k} {v}" for k, v in sorted(sg["by_severity"].items())) + ")"
     g = "gitleaks not run" if c.get("secrets") is None else f"secrets {c['secrets']['total']}"
-    return f"{s}; {g}"
+    og = c.get("opengrep")
+    o = "Opengrep not run" if og is None else (f"Opengrep {og['total']} (observed)" if og["total"] else "Opengrep 0 (observed)")
+    return f"{s}; {g}; {o}"
 
 
 def compare(before, after):
