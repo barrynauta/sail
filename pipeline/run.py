@@ -95,6 +95,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from project import CFG, ENGINE, ROOT, component_dir  # noqa: E402
 import ai_risk  # noqa: E402
+import routing  # noqa: E402
 import code_scan  # noqa: E402
 import failure_groups  # noqa: E402
 import interfaces  # noqa: E402
@@ -203,21 +204,28 @@ class Run:
             print("  Safe Chain shims not found (run: safe-chain setup-ci); installs are not checked for malware")
             return {}
         log = self.dir / "report/security" / f"safe-chain-{label}.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
+        if not self.dry:  # a dry run makes no run folder
+            log.parent.mkdir(parents=True, exist_ok=True)
         return {"PATH": f"{shims}{os.pathsep}{os.environ.get('PATH', '')}", "SAFE_CHAIN_LOG_FILE": str(log)}
 
     def agent(self, step, label, prompt, own, resume=None, model_key=None, project_ok=False):
         """One headless agent call. own: the folders it may use. Returns (text, record)."""
-        model = (self.ag.get("models") or {}).get(model_key or label) or self.ag.get("model") or ""
+        # The model comes from the routing (guidelines/model-routing.yaml): label, role, tier, run default.
+        role, model, source = routing.resolve(label, self.ag, routing.load_rules(), model_key)
         # A local model is named ollama/<name> for the AI risk allow-list; the CLI gets <name>. agents.env
         # points the CLI at the local server (ANTHROPIC_BASE_URL). The CLI's cost figure for a model it does
         # not know is made up: a local run records 0 and sets no budget cap. Ollama Cloud (11 Dec 2026): the
         # model is named ollama-cloud/<name>:cloud and runs through the same local daemon on Ollama's servers;
         # its cost is billed per token by Ollama (ollama.com/settings), so the record says None, not 0.
-        prov = self.ag.get("provider")
+        # The provider follows from the model name, so one run can mix providers (17 Dec 2026); a model the
+        # allow-list does not know keeps the run's provider (the AI risk check has refused it already).
+        prov = ai_risk.model_provider(model, self.ag) or self.ag.get("provider")
         local = prov in ("ollama-local", "ollama-cloud")
         cli_model = model.split("/", 1)[1] if model.startswith(("ollama/", "ollama-cloud/")) else model
-        env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()}, **self.safe_chain_env(label)}
+        # agents.env for the run; agents.runtimes.<provider>.env for a provider that differs from the run's.
+        rt_env = (((self.ag.get("runtimes") or {}).get(prov) or {}).get("env") or {}) if prov != self.ag.get("provider") else {}
+        env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
+               **{k: str(v) for k, v in rt_env.items()}, **self.safe_chain_env(label)}
         # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
         settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
         cmd = [self.ag.get("command", "claude"), "-p", HEADLESS + prompt, "--output-format", "json",
@@ -235,7 +243,8 @@ class Run:
             cmd += ["--max-budget-usd", str(self.ag["max_budget_usd"])]
         if resume:
             cmd += ["--resume", resume]
-        print(f"  agent {label} in {own[0]}" + (f" (resumes {resume})" if resume else "") + (f", model {model}" if model else ""))
+        print(f"  agent {label} in {own[0]}" + (f" (resumes {resume})" if resume else "") + (f", model {model}" if model else "")
+              + (f", role {role}" if role else ""))
         if self.dry:
             return "", {}
         self.logs.mkdir(parents=True, exist_ok=True)
@@ -247,7 +256,7 @@ class Run:
             raise RuntimeError(f"agent {label}: no JSON answer (exit {r.returncode})\n{r.stderr[-2000:]}")
         text = out.get("result", "")
         (self.logs / f"{label}.md").write_text(text, encoding="utf-8")
-        rec = {"model": model or "default", "cost_usd": (None if prov == "ollama-cloud" else 0.0) if local else out.get("total_cost_usd"),
+        rec = {"model": model or "default", "role": role, "model_set_by": source, "provider": prov, "cost_usd": (None if prov == "ollama-cloud" else 0.0) if local else out.get("total_cost_usd"),
                "usage": out.get("usage"), "turns": out.get("num_turns"),
                "seconds": round(time.time() - t0), "session_id": out.get("session_id"), "is_error": out.get("is_error")}
         if out.get("is_error") or r.returncode != 0:
@@ -939,6 +948,17 @@ def main():
         print(f"  AI risk warning: {w}")
     if not ok:
         sys.exit("AI risk check not passed (pipeline/ai_risk.py):\n  " + "\n  ".join(errors))
+    # Independence of roles (guidelines/model-routing.yaml): tests, reviews and the code they judge on other
+    # model families. warn this cycle; enforce stops the run.
+    rules = routing.load_rules()
+    ind_mode, ind_problems = routing.independence(r.ag, rules)
+    for p in ind_problems:
+        print(f"  independence ({ind_mode}): {p}")
+    if ind_problems and ind_mode == "enforce":
+        sys.exit("Independence check not passed (guidelines/model-routing.yaml, independence: enforce)")
+    summary = {**summary, "routing": {role: {"model": m or "default", "set_by": src, "family": routing.family(m, rules)}
+                                      for role, (m, src) in routing.role_models(r.ag, rules).items()},
+               "independence": {"mode": ind_mode, "problems": ind_problems}}
     if r.dir.exists() and not a.dry_run:
         st = r.state()
         st["ai_risk"] = summary
