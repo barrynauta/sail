@@ -39,7 +39,10 @@ GITLEAKS_CONFIG = ENGINE / "guidelines" / "gitleaks.toml"
 DEFAULT_CONFIGS = ["p/owasp-top-ten", "p/java", "p/typescript"]
 OPENGREP_RULES = Path(os.environ.get("OPENGREP_RULES", "~/src/opengrep-rules")).expanduser()
 OPENGREP_DEFAULT = ["java", "typescript", "javascript"]
-EXCLUDE = ["node_modules", "target", "dist", "build", ".venv", ".angular", "coverage", "security-scan"]
+# 17 Dec 2026: test coverage reports (JaCoCo, lcov) and generated API clients are not code the writer
+# wrote; excluding them took Opengrep from 208 to 67 findings on the four latest builds.
+EXCLUDE = ["node_modules", "target", "dist", "build", ".venv", ".angular", "coverage", "security-scan",
+           "jacoco-resources", "lcov-report", "generated"]
 
 
 def _fp(*parts):
