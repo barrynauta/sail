@@ -37,6 +37,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from project import CFG, ENGINE, ROOT, component_dir  # noqa: E402
+import routing  # noqa: E402
 
 NOTE = "provisional, to confirm against the AI@EC risk-level guidance"
 
@@ -86,6 +87,14 @@ def declared(prof, errors=None):
 def agent_settings(prof):
     pa, ca = CFG.get("agents") or {}, (prof or {}).get("agents") or {}
     return {**pa, **ca, "models": {**(pa.get("models") or {}), **(ca.get("models") or {})}}
+
+
+def model_provider(model, ag, policy=None, env=os.environ):
+    """The provider a model name belongs to (models of guidelines/ai-risk.yaml); 'run' means the run's provider."""
+    for m in (policy or load_policy()).get("models") or []:
+        if re.match(m["pattern"], str(model or "")):
+            return run_provider(ag, env) if m["provider"] == "run" else m["provider"]
+    return None
 
 
 def run_provider(ag, env=os.environ):
@@ -148,7 +157,12 @@ def check(prof, policy=None, env=os.environ):
     rp = run_provider(ag, env)
     allowed = set(lv.get("providers") or [])
     used = {}
-    for key, model in [("default", ag.get("model") or "")] + sorted((ag.get("models") or {}).items()):
+    # Every model a role resolves to (guidelines/model-routing.yaml), next to the default and agents.models.
+    pairs = dict([("default", ag.get("model") or "")] + sorted((ag.get("models") or {}).items()))
+    for key, model in sorted(routing.label_models(ag, routing.load_rules()).items()):
+        if key not in pairs and model != (ag.get("model") or ""):
+            pairs[key] = model
+    for key, model in pairs.items():
         model = str(model or "")
         prov = None
         for m in pol.get("models") or []:

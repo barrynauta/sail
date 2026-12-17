@@ -1,0 +1,49 @@
+# Model routing (17 Dec 2026): which model does which job.
+#
+# Every agent call of the engine belongs to a role. A role has a tier (light, standard, heavy) and
+# may name roles it must stay independent of (another model family). The model of an agent call is,
+# first match wins:
+#   1. agents.models.<label>     the old per-step setting, kept for one-off runs
+#   2. agents.roles.<role>.model a project or component choice for a role
+#   3. agents.tiers.<tier>       a project choice per tier
+#   4. agents.model              the run default
+# This file gives the roles and the rules; project.yaml, build.yaml or --agents choose the models.
+# It names no model itself, so a run without a routing choice behaves as before.
+#
+# The provider follows from the model name (guidelines/ai-risk.yaml, models), so one run can mix
+# providers: claude for code, mistral-* on AI@EC for a review, ollama/<name> for extraction. The AI
+# risk check covers every model a role resolves to. agents.runtimes.<provider>.env holds what the
+# command line needs to reach that provider (for Ollama: ANTHROPIC_BASE_URL and a key).
+#
+# independence: warn (this cycle) or enforce (the run does not start). The good enough bar is
+# frozen per cycle, so enforce is for the next cycle.
+
+independence: warn
+
+roles:
+  extract:        {tier: light,    steps: "10, 12", what: "business processes, stories and criteria from existing sources; a script checks the words against the source"}
+  validate_specs: {tier: standard, steps: "20 to 23", what: "check criteria, API, process and domain language against the rules"}
+  author:         {tier: heavy,    steps: "authoring", what: "new business processes, stories and criteria; a person approves"}
+  augment:        {tier: standard, steps: "20b", what: "corner cases added to existing criteria", independent_of: [author]}
+  decisions:      {tier: heavy,    steps: "30", what: "a proposed decision per gap; a person confirms"}
+  code_backend:   {tier: heavy,    steps: "50, 55", labels: [write_code, fix_55], what: "backend code, and the UI while step 50 is one agent"}
+  code_ui:        {tier: standard, steps: "50 (later)", what: "UI code; needs a model that reads screenshots"}
+  tests_api:      {tier: standard, steps: "40, 45b", labels: [write_tests, fix_45b], independent_of: [code_backend, code_ui]}
+  tests_ui:       {tier: standard, steps: "60", labels: [ui_60], independent_of: [code_backend, code_ui]}
+  review_suite:   {tier: standard, steps: "45a", labels: [review_45a, review_45a_again], independent_of: [tests_api, tests_ui]}
+  review_design:  {tier: standard, steps: "70c", labels: [design_70c], independent_of: [code_backend, code_ui]}
+  security:       {tier: standard, steps: "70 scans", what: "reads the Opengrep, Semgrep, gitleaks, Trivy and ZAP output", independent_of: [code_backend, code_ui]}
+  documentation:  {tier: light,    steps: "80", what: "user and operator documentation"}
+  report:         {tier: light,    steps: "70b", labels: [report_70b]}
+
+# Model family by name, for the independence check: same family = not independent.
+families:
+  - {pattern: '^(|default|sonnet|opus|haiku|fable|claude-.*)$', family: anthropic}
+  - {pattern: '^(mistral|devstral|codestral|magistral|ministral)', family: mistral}
+  - {pattern: '^(gpt|o[0-9])', family: openai}
+  - {pattern: '^(gemini|gemma)', family: google}
+  - {pattern: '^(qwen|qwq)', family: qwen}
+  - {pattern: '^deepseek', family: deepseek}
+  - {pattern: '^(glm|chatglm)', family: zhipu}
+  - {pattern: '^kimi', family: moonshot}
+  - {pattern: '^(llama|codellama)', family: meta}
