@@ -26,8 +26,8 @@ roles:
   author:         {tier: heavy,    steps: "authoring", what: "new business processes, stories and criteria; a person approves"}
   augment:        {tier: standard, steps: "20b", what: "corner cases added to existing criteria", independent_of: [author]}
   decisions:      {tier: heavy,    steps: "30", what: "a proposed decision per gap; a person confirms"}
-  code_backend:   {tier: heavy,    steps: "50, 55", labels: [write_code, fix_55], what: "backend code, and the UI while step 50 is one agent"}
-  code_ui:        {tier: standard, steps: "50 (later)", what: "UI code; needs a model that reads screenshots"}
+  code_backend:   {tier: heavy,    steps: "50, 55", labels: [write_code, fix_55], what: "backend code, and the UI unless agents.split_code is on"}
+  code_ui:        {tier: standard, steps: "50, 55 (agents.split_code)", labels: [write_ui, fix_55_ui], what: "UI code; needs a model that reads screenshots"}
   tests_api:      {tier: standard, steps: "40, 45b", labels: [write_tests, fix_45b], independent_of: [code_backend, code_ui]}
   tests_ui:       {tier: standard, steps: "60", labels: [ui_60], independent_of: [code_backend, code_ui]}
   review_suite:   {tier: standard, steps: "45a", labels: [review_45a, review_45a_again], independent_of: [tests_api, tests_ui]}

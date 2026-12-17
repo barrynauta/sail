@@ -61,3 +61,11 @@ def test_ui_writer_has_own_role_but_keeps_old_model_key():
     assert routing.resolve("ui_60", ag, R, model_key="write_tests")[:2] == ("tests_ui", "opus")
     ag = {"model": "sonnet", "roles": {"tests_ui": {"model": "mistral-medium"}}}
     assert routing.resolve("ui_60", ag, R, model_key="write_tests")[:2] == ("tests_ui", "mistral-medium")
+
+
+def test_split_ui_writer_has_its_own_role():
+    rules = routing.load_rules()
+    ag = {"model": "opus", "roles": {"code_ui": {"model": "sonnet"}}}
+    assert routing.resolve("write_ui", ag, rules)[:2] == ("code_ui", "sonnet")
+    assert routing.resolve("fix_55_ui", ag, rules, model_key="write_ui")[:2] == ("code_ui", "sonnet")
+    assert routing.resolve("write_code", ag, rules)[:2] == ("code_backend", "opus")
