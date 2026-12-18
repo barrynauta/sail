@@ -79,6 +79,20 @@ removed file stops the run. Not sealed: reports*/, dot folders (.venv, .state, .
 node_modules, __pycache__. A person who fixes a test bug in the suite takes a new seal with
 --reseal "why"; RUN.json keeps the history. Not covered: the write step, where both writers run at the
 same time; the suite review of step 45 reads the suite after it.
+
+Engine seal (18 Dec 2026, from the AI.Backbone hardening rule "an agent cannot create another agent or change a
+skill"): when the process starts, the engine takes a SHA-256 of every file that directs the agents: the briefs and
+scripts (pipeline/), the skills (skills/), the rules (guidelines/ of the engine and of the project) and project.yaml.
+RUN.json keeps it as "engine_seal". After every agent call and before every step it compares, and it also looks in
+the run folder for agent configuration an agent could have written for the next agent (.claude/ with agents,
+skills, commands or settings, CLAUDE.md, CLAUDE.local.md, .mcp.json). Either stops the run. The agents also get
+Edit and Write deny rules on the engine. An engine changed by a person between two invocations (a new commit) is
+fine: the seal is taken again at each start, and RUN.json keeps the history with the engine commit.
+
+Pause points (18 Dec 2026): run.pause_after in project.yaml, overridden by run.pause_after in build.yaml, or
+--pause-after STEP[,STEP] for one invocation (--pause-after none: no pauses). After such a step the run stops
+cleanly, says what the expert should read, and is continued with --from <next step>. RUN.json "pauses" keeps
+each pause with its time. Default: no pauses, the run goes through in one command as before.
 """
 import argparse
 import datetime
@@ -101,6 +115,7 @@ import ai_risk  # noqa: E402
 import routing  # noqa: E402
 import code_scan  # noqa: E402
 import sonar_scan  # noqa: E402
+import effort  # noqa: E402
 import failure_groups  # noqa: E402
 import interfaces  # noqa: E402
 import outbound_check  # noqa: E402
@@ -116,6 +131,27 @@ REVIEW_AGAIN = ("Your last answer did not contain the review itself. The orchest
                 "answer; earlier messages and sub-agent reports are lost. Return the complete review now, as the brief "
                 "asks: starting with '# Suite review', the findings table with every SR-nn row, the questions, then "
                 "'=== SUMMARY ===' and the summary. Do not write any file.")
+# What directs the agents, sealed for the length of one process (engine seal).
+ENGINE_SEALED = ("pipeline", "skills", "guidelines")
+# Agent configuration that a later agent call would load from its working folder.
+AGENT_CONFIG_FILES = ("CLAUDE.md", "CLAUDE.local.md", ".mcp.json")
+AGENT_CONFIG_IN_DOT_CLAUDE = ("agents", "skills", "commands", "settings.json", "settings.local.json", "hooks")
+WALK_SKIP = ("node_modules", ".git", ".venv", "venv", "__pycache__", "target", "dist", ".gradle", ".m2")
+# Pause points: what the expert reads after each step.
+PAUSE_READ = {
+    "prepare": "build/input/ and tests/input/: what each writer gets",
+    "write": "tests/work/ (the suite) and build/work/ (the code), before the review",
+    "review": "tests/review/SUITE-REVIEW.md and tests/work/: the sealed suite, before the stack and the code are judged",
+    "stack": "build/work/: the running stack",
+    "suite": "tests/work/reports/: the API results before the UI tests and the fix round",
+    "ui": "tests/work/reports/: API and UI results before the fix round",
+    "fix": "logs/ and build/work/: what the code writer changed in its fix round",
+    "rerun": "tests/work/reports/: the results after the fix round",
+    "scans": "report/security.md",
+    "verify": "report/: the checks and the acceptance verdict, before the design review and the report",
+    "design": "report/design-review.md",
+    "report": "report/REPORT.md, before the export",
+}
 HEADLESS = ("You run headless as one step of an automated pipeline. Nobody can answer questions: decide, "
             "note your assumptions where the brief asks for them, and finish the task. ")
 
@@ -192,6 +228,9 @@ class Run:
         for p in paths:
             for tool in ("Read", "Edit", "Write", "Glob", "Grep"):
                 rules.append(f"{tool}(/{p}/**)")
+        # Engine seal: no agent changes the briefs, skills, rules or scripts (it may read them).
+        for tool in ("Edit", "Write"):
+            rules.append(f"{tool}(/{ENGINE}/**)")
         return rules
 
     def safe_chain_env(self, label):
@@ -265,6 +304,7 @@ class Run:
                "seconds": round(time.time() - t0), "session_id": out.get("session_id"), "is_error": out.get("is_error")}
         if out.get("is_error") or r.returncode != 0:
             raise RuntimeError(f"agent {label} ended with an error: {text[-1500:]}")
+        self.check_engine(f"after agent {label}")
         return text, rec
 
     @staticmethod
@@ -480,6 +520,91 @@ class Run:
                 + "\n  ".join(lines[:40]) + ("\n  ..." if len(lines) > 40 else "")
                 + "\nOnly the test side and a person may change the suite. If a person made this change, resume with "
                   "--reseal \"why\"; otherwise treat the build as untrusted.")
+
+    # ---------- engine seal ----------
+    @staticmethod
+    def engine_files():
+        """SHA-256 per file that directs the agents: engine pipeline/, skills/, guidelines/; project guidelines/ and
+        project.yaml. Caches are left out."""
+        out = {}
+        bases = [(ENGINE / d, f"engine/{d}") for d in ENGINE_SEALED] + [(ROOT / "guidelines", "project/guidelines")]
+        for base, label in bases:
+            if not base.is_dir():
+                continue
+            for f in sorted(base.rglob("*")):
+                rel = f.relative_to(base)
+                if not f.is_file() or f.suffix == ".pyc" or any(q in WALK_SKIP or q.startswith(".") for q in rel.parts[:-1]):
+                    continue
+                out[f"{label}/{rel}"] = hashlib.sha256(f.read_bytes()).hexdigest()
+        if (ROOT / "project.yaml").is_file():
+            out["project/project.yaml"] = hashlib.sha256((ROOT / "project.yaml").read_bytes()).hexdigest()
+        return out
+
+    def seal_engine(self):
+        """Take the engine seal for this process; the seal of an earlier invocation goes to the history."""
+        files = self.engine_files()
+        self._engine_seal = files
+        if self.dry or not self.dir.exists():
+            return
+        from project import engine_commit
+        digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+        st = self.state()
+        old = st.get("engine_seal")
+        hist = old.pop("history", []) if old else []
+        if old:
+            old.pop("files", None)
+            hist.append(old)
+        st["engine_seal"] = {"at": now(), "engine": engine_commit(), "digest": digest, "file_count": len(files),
+                             "files": files, "history": hist}
+        (self.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"  engine sealed: {len(files)} files, {digest[:12]}", flush=True)
+
+    def agent_config_found(self):
+        """Agent configuration in the run folder that a later agent call would load."""
+        found = []
+        if not self.dir.exists():
+            return found
+        for dirpath, dirnames, filenames in os.walk(self.dir):
+            dirnames[:] = [d for d in dirnames if d not in WALK_SKIP]
+            here = Path(dirpath)
+            found += [here / f for f in filenames if f in AGENT_CONFIG_FILES]
+            if here.name == ".claude":
+                found += [here / x for x in sorted(set(dirnames) | set(filenames)) if x in AGENT_CONFIG_IN_DOT_CLAUDE]
+        return found
+
+    def check_engine(self, when):
+        """Stop when a sealed engine file changed, or an agent left configuration for the next agent."""
+        if self.dry:
+            return
+        sealed = getattr(self, "_engine_seal", None)
+        lines = []
+        if sealed is not None:
+            cur = self.engine_files()
+            lines += [f"changed: {k}" for k in sorted(sealed.keys() & cur.keys()) if sealed[k] != cur[k]]
+            lines += [f"added: {k}" for k in sorted(cur.keys() - sealed.keys())]
+            lines += [f"removed: {k}" for k in sorted(sealed.keys() - cur.keys())]
+        lines += [f"agent configuration in the run: {p.relative_to(self.dir)}" for p in self.agent_config_found()]
+        if lines:
+            raise RuntimeError(
+                f"engine seal broken {when}:\n  " + "\n  ".join(lines[:40]) + ("\n  ..." if len(lines) > 40 else "")
+                + "\nNo agent may change a brief, skill, rule or script, or leave configuration for the next agent. "
+                  "Treat the run as untrusted. If a person made the change, look at it, remove agent configuration from "
+                  "the run folder, and resume with --from the failed step (the seal is taken again at start).")
+
+    def pause_points(self, cli=None):
+        """Steps after which the run stops for an expert: --pause-after, else build.yaml run.pause_after, else
+        project.yaml run.pause_after."""
+        if cli is not None:
+            val = [] if cli.strip().lower() in ("none", "") else [x.strip() for x in cli.split(",") if x.strip()]
+        else:
+            val = ((self.prof.get("run") or {}).get("pause_after"))
+            if val is None:
+                val = (CFG.get("run") or {}).get("pause_after") or []
+        val = [val] if isinstance(val, str) else list(val)
+        bad = [x for x in val if x not in STEPS]
+        if bad:
+            raise SystemExit(f"pause_after: unknown steps {bad}; steps are {STEPS}")
+        return val
 
     def security_scan(self, tag):
         """Semgrep and gitleaks on build/work into report/security/<tag>/ (code_scan.py). Returns the counts."""
@@ -880,7 +1005,8 @@ class Run:
             raise RuntimeError("step 70b gave no report (no title line, too few sections or too short); REPORT.md is left as it was")
         if not self.dry:
             m = re.search(r"^# .*$", text, re.M)
-            body = self.before_summary(text, m.group(0) if m else "").rstrip() + "\n\n" + self.ai_use_section()
+            body = (self.before_summary(text, m.group(0) if m else "").rstrip() + "\n\n" + self.ai_use_section()
+                    + "\n" + effort.section(self.comp, self.name, self.prof, self.state()))
             (self.dir / "report/REPORT.md").write_text(body, encoding="utf-8")
             self.mark("report", report_70b=rec)
 
@@ -1015,8 +1141,11 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--reseal", metavar="WHY", help="take a new suite seal first: a person changed the suite on purpose")
     ap.add_argument("--agents", help="a YAML agents section laid over build.yaml for this run (for example a local model)")
+    ap.add_argument("--pause-after", metavar="STEPS", help="stop after these steps for an expert to read (comma-separated "
+                    "step names, or none); default: run.pause_after in build.yaml or project.yaml")
     a = ap.parse_args()
     r = Run(a.component, a.run, a.dry_run, a.agents)
+    pauses = r.pause_points(a.pause_after)
     if not a.dry_run:
         hold_run_lock(r.dir)
     steps = a.only.split(",") if a.only else STEPS[STEPS.index(a.start):] if a.start else STEPS
@@ -1052,6 +1181,9 @@ def main():
         (r.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     if a.reseal and not a.dry_run:
         r.seal("reseal by a person", reason=a.reseal)
+    if pauses:
+        print(f"  pause points: after {', '.join(pauses)}")
+    r.seal_engine()
     for s in steps:
         if s == "prepare" and r.dir.exists() and not a.dry_run:
             print("prepare: workspace exists, skipped")
@@ -1060,11 +1192,13 @@ def main():
         t0 = time.time()
         r.mark(s, status="running", start=now())
         try:
+            r.check_engine(f"before {s}")
             if s in SEAL_CHECKED:
                 r.check_seal(s)
             getattr(r, f"s_{s}")()
             if s in SEAL_AFTER:
                 r.seal(s)
+            r.check_engine(f"after {s}")
         except Exception as e:  # noqa: BLE001
             r.mark(s, status="failed", end=now(), error=str(e)[:2000])
             sys.exit(f"step {s} failed: {e}\nResume with: ./factory run {a.component} {a.run} --from {s}")
@@ -1074,6 +1208,20 @@ def main():
             if a.agents:
                 r.mark(s, agents_overlay={"file": a.agents, "agents": {k: v for k, v in r.ag.items() if k != "env"}})
         r.mark(s, status="done", end=now(), seconds=round(time.time() - t0))
+        if s == "prepare" and not a.dry_run:
+            r.seal_engine()  # RUN.json exists only now: record the seal taken at start
+        nxt = steps[steps.index(s) + 1] if steps.index(s) + 1 < len(steps) else None
+        if s in pauses and nxt and a.dry_run:
+            print(f"  (would pause here; continue with --from {nxt})")
+        elif s in pauses and nxt:
+            if not a.dry_run:
+                st = r.state()
+                st.setdefault("pauses", []).append({"after": s, "at": now()})
+                (r.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(f"paused after {s} for an expert. Read: {PAUSE_READ.get(s, r.dir)}\n"
+                  f"Log the reading time: ./factory effort {a.component} add <hours> \"what\" --run {a.run}\n"
+                  f"Continue with: ./factory run {a.component} {a.run} --from {nxt}")
+            return
     if not a.dry_run:
         st = r.state().get("steps", {})
         cost = sum((v.get("cost_usd") or 0) for s in st.values() for v in s.values() if isinstance(v, dict))
