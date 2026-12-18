@@ -140,7 +140,11 @@ def diff(comp):
     for p in files:
         text = p.read_text(encoding="utf-8")
         res = ask(DIFF.format(retro=retro_txt, story=text, key=p.stem), ctx_for(retro_txt + text), num_predict=8000)
-        items += [i | {"story": i.get("story") or p.stem} for i in res.get("items", []) if i.get("kind")]
+        got = res.get("items", []) if isinstance(res, dict) else []
+        bad = [i for i in got if not isinstance(i, dict)]
+        if bad:  # the model sometimes answers an item as plain text (Contract Management, 18 Dec 2026); keep the rest
+            print(f"  {p.stem}: {len(bad)} item(s) not in the asked form, left out: {str(bad[0])[:120]}", flush=True)
+        items += [i | {"story": i.get("story") or p.stem} for i in got if isinstance(i, dict) and i.get("kind")]
     # Code-only is counted, not asked: a retro criterion that no story criterion matched.
     matched = {r.strip() for i in items if i["kind"] in ("covered", "conflict") for r in (i.get("retro") or "").split(",")}
     for st in rs.get("stories", []):

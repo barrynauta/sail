@@ -161,6 +161,24 @@ Everything else goes on the known-issues list, which every run gets, and never d
 
 First baselines, judged on 10 December 2026: Off-boarding run 7, Onboarding run 6 and Schema Manager run 2 are GOOD ENOUGH. Schema Manager is close to the line (91.0 % of the tested criteria). Off-boarding run 8 (13 December 2026) meets every check, blocking and observed (208 of 208 criteria, 0 unstable, stack 46 of 46, held-out 54 of 54), as factory plus operator: 13 hand fixes, 2 of them taken over by the factory. Schema Manager run 3 (13 December 2026) passes 183 of 183 tested criteria, 0 unstable, stack 43 of 43, interfaces 0 errors, as factory plus operator: 5 hand fixes, 1 taken over. Its fix round first lowered the criteria from 161 to 148 (an `aria-label` broke the suite's row lookup), and nothing in the engine stopped that yet: a fix round that lowers the passing criteria should be flagged or rolled back.
 
+## Workflows: more than one way in
+
+A new build from the specifications was the factory's only path. An existing system needs other ways in: document what it does, fix a bug in it, or judge whether it should be modernised. `./factory workflow` is the entry point for all of them ([`workflow.py`](./pipeline/workflow.py), defined in [`workflows.yaml`](./pipeline/workflows.yaml)). It is a script, not an agent: it shows the plan (steps, inputs with their commits, model, whether it costs credits), checks that the inputs and the local model are there, and starts only after a person confirms. Each run gets its own folder with a record (`WORKFLOW.json`), a copy of what the steps wrote, and `SUMMARY.md`.
+
+```
+./factory workflow list
+./factory workflow retro-docs <component> --code <checkout> [<checkout> ...] [--dry-run] [--yes]
+```
+
+| Workflow | Status | What it does |
+|---|---|---|
+| new-build | own commands | Build from the specs and verify: `./factory run`, `./factory baseline` |
+| retro-docs | ready | Read the code back into stories without seeing any story (13a), compare them with the component's stories (13b). Runs on a local model, no credits |
+| bug-fix | planned | A sealed test that fails on the current code first, then a patch by a code writer that never sees the test, judged by the same suite; two rounds, then a person decides |
+| modernisation | planned | A report, no code change: stack and versions, end-of-life frameworks, vulnerabilities, guideline rules, story coverage; keep, patch or rebuild per component |
+
+The idea of several workflows behind one confirmed entry point comes from the AI.Backbone orchestrator; the difference is that every workflow here is judged by checks its own writers cannot see.
+
 ## Where the factory fits in the life cycle
 
 ![The software life cycle as seven numbered steps around the spec, inside a ring of guidelines and a ring of governance](./docs/lifecycle.svg)
