@@ -1,4 +1,9 @@
-# spec-factory
+# SAIL
+
+<img src="media/sail-logo.jpg" width="512" alt="SAIL: Specification-based AI Lab">
+
+**SAIL** (Specification-based AI Lab), formerly called the spec factory. Images for the README and the presentations live in [`media/`](./media).
+
 
 A pipeline that reads a set of software specifications (user stories with acceptance criteria, API definitions, data models, business processes) the way a builder would, before anything is built. It finds where the specs are incomplete, ambiguous or contradict each other, writes that down as findings with questions for the spec owners, and closes every gap with a recorded decision, so that a separate test writer and code writer build and test the same thing.
 

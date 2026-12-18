@@ -94,7 +94,7 @@ def main():
     req_unlinked = [r["id"] for r in reqs if r["id"] not in linked_to and r["id"] not in linked_from]
 
     md = [f"# Spec feedback: {title}", "",
-          f"Step 29 of the spec factory, assembled on {datetime.date.today():%d %b %Y} by "
+          f"Step 29 of SAIL, assembled on {datetime.date.today():%d %b %Y} by "
           "" + engine_ref("build_feedback.py") + ". For the owners of the stories, the API "
           "definitions, the CDMs and the business process. Every point cites the ids it is about and the question that "
           "needs an answer; the full evidence is in the linked files.", "",

@@ -1,4 +1,4 @@
-# Engine rules written for the spec factory (not copied from a source text).
+# Engine rules written for SAIL (not copied from a source text).
 # build_rules.py merges these with the rules extracted from guidelines/sources/ into rules.json.
 # Each rule must be checkable on a specification (stories, API, data model, decisions) or on a build.
 # Fields: id, section, rule, level (MUST/SHOULD/MAY), applies_to, check (tool/test/review/none), check_hint, steps, notes.

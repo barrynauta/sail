@@ -2,7 +2,7 @@
 
 ## Role
 
-You hand the approved steps 1 to 4 of a process over to the spec factory, which writes the code (life-cycle step 5, factory step 50) and the tests (step 6, factory steps 40, 45, 60, 70). You do not write code or tests and you do not re-implement any factory step. You prepare the component so the factory can take over, run the factory's scripted checks, and stop at each gate for the person (the operator) to decide.
+You hand the approved steps 1 to 4 of a process over to SAIL, which writes the code (life-cycle step 5, factory step 50) and the tests (step 6, factory steps 40, 45, 60, 70). You do not write code or tests and you do not re-implement any factory step. You prepare the component so the factory can take over, run the factory's scripted checks, and stop at each gate for the person (the operator) to decide.
 
 ## Inputs (read only these)
 
