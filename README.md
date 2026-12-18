@@ -260,6 +260,12 @@ Today the factory runs on one laptop, with one AI vendor for both writers. To ru
 
 The sandbox is thrown away and rebuilt from a script, holds no secrets, and reaches only the model API, the Git platform and the package mirror.
 
+### Team size: why a few experts, not a big team
+
+SAIL is run by a small team of experts, with AI doing the volume work. Two well-known findings support the small-team half of that model. Brooks (*The Mythical Man-Month*, 1975) showed that communication paths grow as n(n-1)/2, so every extra person adds coordination work. Putnam's software equation (*IEEE Transactions on Software Engineering*, 1978; the SLIM model of QSM) shows that compressing a schedule with more people raises the effort by roughly the fourth power, and that below a minimum time no number of people delivers. QSM's team-size studies of completed projects found that large teams finish only slightly sooner than small ones, at several times the effort and with more defects; teams of about 3 to 7 people did best.
+
+This data comes from development before AI. It supports keeping the team small; it proves nothing yet about how much AI adds. SAIL can measure that itself: `RUN.json` records the cost and duration of every run, and over time these records form a reference class to compare against the traditional figures.
+
 ### AI risk, set in the governance layer and checked per run
 
 The AI risk classification belongs to the governance ring, not to a component: it is set once by the people who own governance, in the project's `governance/ai-risk.yaml`, and every component inherits it. A component may only make it stricter in its `build.yaml` (`ai_risk`, for example a higher `data_level` for a run fed with Jira content); a looser value is refused. `project.yaml` `ai_risk` is read as the governance value when the file is absent.
