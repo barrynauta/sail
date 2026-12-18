@@ -32,7 +32,8 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
                Off with build.yaml tests.fix_round: false
   store_down   build/work/stack.sh store-down-up, tests/work/run.sh store-down, stack.sh store-down-down
   scans        Trivy on the build folder and on every image that stack.sh images lists; Semgrep and gitleaks on
-               the build (code_scan.py), compared with the scan before the fix round and with the baseline run:
+               the build (code_scan.py); SonarQube Community Edition in a local container (sonar_scan.py, observed,
+               off with security.sonar: false), compared with the scan before the fix round and with the baseline run:
                report/security.md and security.json (an observed check: new findings never block)
   fuzz         fuzz_api.py (Schemathesis against the OpenAPI, fuzz section of build.yaml)
   load         tests/work/run.sh load, when the suite has a load test
@@ -99,6 +100,7 @@ from project import CFG, ENGINE, ROOT, component_dir  # noqa: E402
 import ai_risk  # noqa: E402
 import routing  # noqa: E402
 import code_scan  # noqa: E402
+import sonar_scan  # noqa: E402
 import failure_groups  # noqa: E402
 import interfaces  # noqa: E402
 import outbound_check  # noqa: E402
@@ -762,11 +764,31 @@ class Run:
             out["comparisons"][label] = n_new
         known = [v for v in out["comparisons"].values() if v is not None]
         out["new_findings"] = max(known) if known else None
+        sonar = self.sonar()
+        if sonar is not None:
+            md += ["## SonarQube Community Edition", "", sonar_scan.summary(sonar) + ". Details: report/security/sonar/sonar.md", ""]
+            out["sonar"] = {k: sonar.get(k) for k in ("status", "reason", "quality_gate", "measures", "hotspots", "issues_total")}
         (rep / "security.md").write_text("\n".join(md) + "\n", encoding="utf-8")
         (rep / "security.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
         with open(rep / "scan-summary.md", "a", encoding="utf-8") as f:
             f.write(f"\nSemgrep and gitleaks (report/security.md): {code_scan.summary(final)}" + (
                 f"; {out['new_findings']} new since the start of the cycle" if out["new_findings"] is not None else "") + "\n")
+            if sonar is not None:
+                f.write(f"\n{sonar_scan.summary(sonar)} (report/security/sonar/sonar.md)\n")
+
+    def sonar(self):
+        """SonarQube Community Edition on the final build (18 Dec 2026), an observed check. On unless security.sonar
+        is false in build.yaml or project.yaml. Local container unless SONAR_URL and SONAR_TOKEN are set."""
+        on = (self.prof.get("security") or {}).get("sonar")
+        if on is None:
+            on = (CFG.get("security") or {}).get("sonar", True)
+        if not on:
+            print("  security.sonar: false: no Sonar scan")
+            return None
+        key = f"{CFG.get('name', 'project').lower().replace(' ', '-')}-{self.comp_name}-{self.name}"
+        res = sonar_scan.scan(self.dir / "build/work", self.dir / "report/security/sonar", key)
+        print(f"  {sonar_scan.summary(res)}", flush=True)
+        return res
 
     def s_fuzz(self):
         if not self.prof.get("fuzz"):
