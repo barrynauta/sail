@@ -129,6 +129,13 @@ def jira_keys(stories):
     return sorted(keys, key=lambda k: int(k.split("-")[1]))
 
 
+def stories_args(jira, keys):
+    """The collect_stories.py arguments after --out. --from-requirements takes an optional value, so
+    it is written as --from-requirements= (empty: a fresh clone); a bare flag would take the first key
+    as the clone folder and drop that story."""
+    return [*([] if jira else ["--from-requirements="]), *keys]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("component")
@@ -179,7 +186,7 @@ def main():
     if keys:
         jira = (manifest.get("stories") or {}).get("source") == "jira"
         subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "collect_stories.py"), "--out", str(out / "stories"),
-                        *([] if jira else ["--from-requirements"]), *keys], check=True)
+                        *stories_args(jira, keys)], check=True)
 
     record = {
         "component": a.component,

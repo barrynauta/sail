@@ -198,7 +198,7 @@ def story_file(issue, body, today):
 
 # ---------- main ----------
 
-def main():
+def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("keys", nargs="*", help="issue keys, e.g. PROJ-101")
     ap.add_argument("--keys-from", help="take the keys from the *.md file names in this folder")
@@ -206,7 +206,11 @@ def main():
     ap.add_argument("--no-llm", action="store_true", help="Jira mode: plain conversion only, no model")
     ap.add_argument("--from-requirements", nargs="?", const="", metavar="CLONE",
                     help="read the published requirements (a clone folder; empty: make a shallow clone)")
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    a = parser().parse_args()
 
     keys = list(a.keys)
     if a.keys_from:
