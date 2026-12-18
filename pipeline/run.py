@@ -325,6 +325,9 @@ class Run:
         if split:
             jobs["write_ui"] = (brief("50-code-writer.md", "## Brief for a fresh agent")
                                 + brief("50-code-writer.md", "## 50 split: UI writer"), [self.dir / "build"])
+        if self.suite_reused():
+            print(f"  suite reused from {self.suite_reused()} (benchmark): only the code writer")
+            jobs.pop("write_tests")
         if self.dry:
             for k, (b, own) in jobs.items():
                 self.agent("write", k, self.fill(b), own)
@@ -372,7 +375,14 @@ class Run:
         """agents.split_code: step 50 as a backend writer and a UI writer (off by default; next cycle)."""
         return bool(self.ag.get("split_code"))
 
+    def suite_reused(self):
+        """A benchmark run (benchmark.py) reuses a sealed suite of another run: the test side is not written again."""
+        return (self.state().get("benchmark") or {}).get("tests_from")
+
     def s_review(self):
+        if self.suite_reused():
+            print(f"  suite reused from {self.suite_reused()} (benchmark): no review")
+            return
         rev_dir = self.dir / "tests/review"
         if not self.dry:
             rev_dir.mkdir(parents=True, exist_ok=True)
@@ -502,6 +512,10 @@ class Run:
         # results (run 10 of the first project lost 457 API results that way). Restore them after the agent.
         # When the agent changed the harness (run.sh, support or step code, as in run 11), the restored results
         # are stale: run the API suite again instead.
+        if self.suite_reused():
+            print(f"  suite reused from {self.suite_reused()} (benchmark): no UI writer, only the UI suite")
+            self.suite("ui")
+            return
         rep = self.dir / "tests/work/reports"
         keep = {p.name: p.read_bytes() for p in rep.glob("*.json")} if rep.exists() and not self.dry else {}
         before = self.harness_state() if not self.dry else {}

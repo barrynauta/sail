@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Example schedule for the model benchmark (pipeline/benchmark.py). Not installed by anything.
+     Weekly check on Saturday 01:00; benchmark.py runs a contender only when one is due (every_days in benchmark.yaml),
+     so in practice about once a month per contender. Replace PROJECT with the project folder, then:
+       cp benchmark.plist.example ~/Library/LaunchAgents/<label>.plist && launchctl load ~/Library/LaunchAgents/<label>.plist
+     A local model run can take many hours and most of the Mac's memory: pick a night the Mac is not needed. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.sail-benchmark</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string><string>-lc</string>
+    <string>cd PROJECT &amp;&amp; ./factory benchmark run --due --yes</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>1</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>/tmp/sail-benchmark.log</string>
+  <key>StandardErrorPath</key><string>/tmp/sail-benchmark.log</string>
+</dict>
+</plist>
