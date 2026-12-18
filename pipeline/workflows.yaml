@@ -49,6 +49,11 @@ retro-docs:
       needs: [stories]
       skip_without: stories
       writes: [retro/retro-diff.json, retro/retro-diff.md, validation/retro-findings.json]
+    - id: 13c
+      name: the business processes as an ArchiMate model (lanes per role, Archi import), traced to code
+      run: [retro_model, "{component}"]
+      model: local
+      writes: [retro/process-model.json, retro/process-model.xml, retro/process-model.md]
 
 bug-fix:
   title: Bug fix on existing code, test first
