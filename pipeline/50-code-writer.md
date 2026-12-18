@@ -92,3 +92,52 @@ Answer as text, no file: one line per failed scenario, `fixed: <what changed>`, 
 Writing: plain English, short sentences, no em-dashes or en-dashes, in all text you produce.
 
 ---
+
+## 50 split: backend writer
+
+Added under the brief when `agents.split_code` is on (17 Dec 2026). Step 50 is then two agents in the same workspace: this one first, the UI writer after it. Each can get the model that suits it (roles `code_backend` and `code_ui`, `guidelines/model-routing.yaml`).
+
+---
+
+### Split: you build the backend, a UI writer comes after you
+
+A second agent builds the UI after you, in this same `work/`. You build everything else: the backend, its tests, the stubs, the identity provider set-up, the compose file, `stack.sh`, `smoke.sh` and every document above. Finish line point 4 is the UI writer's; the others are yours, for what you built.
+
+- Leave the UI out. Do not create `work/ui/`.
+- Make the UI writer's start easy: CORS or a proxy path for the UI, the identity provider client the UI will use, and a place in the compose file and in `stack.sh images` where the UI service goes.
+- Write `work/UI-HANDOVER.md`: the served OpenAPI path and the API port, the identity provider client, users, roles and how to get a token, the problem types and where they come from, how to add the UI service to the compose file and `stack.sh`, and anything in the backend the UI must know that the API definitions do not say.
+- In `TRACEABILITY.md`, mark the criteria that only the UI can meet as `UI writer`.
+
+---
+
+## 50 split: UI writer
+
+The second agent of a split step 50. It starts after the backend writer has finished, resumes nothing, and is judged by the UI suite (step 60).
+
+---
+
+### Split: you build the UI on a backend that is already there
+
+The brief above is for the whole component. In this run a backend writer has already built the backend, its tests, the stubs, the compose file, `stack.sh` and the documents. You build the UI, nothing else.
+
+- Start by reading `work/UI-HANDOVER.md`, `work/BUILD-LOG.md` and the served OpenAPI document. Build against the backend as it runs, and against the API definitions where they agree. Where they differ, follow the inputs and write it down in `BUILD-LOG.md` under a heading `UI writer`; do not change the backend to suit the UI.
+- Work in `work/ui/`. Outside it, change only what the UI needs to start with the stack: its service in the compose file and its image in `stack.sh images`. Never change backend code, backend tests or stubs.
+- The finish line points for you: 1 (the full stack, UI included, starts with `stack.sh up`), 3 (the UI's own tests and their coverage), 4 (the UI and its end-to-end checks, error paths included) and 5 (scan the UI image and the UI dependencies).
+- Add to the documents, do not rewrite them: UI rows in `TRACEABILITY.md` (the criteria marked `UI writer`), `REUSE.md`, `QUALITY.md`, `DEVIATIONS.md` and `SECURITY-SCAN.md`, each under a heading `UI`.
+- If the scope has no UI, say so in one line and stop.
+
+Final report as above, for the UI only.
+
+---
+
+## 55 split: UI writer
+
+Added under the fix round brief for the UI writer of a split step 50. It runs after the backend writer's fix round and gets only the failed UI scenarios, with the backend writer's answer.
+
+---
+
+### Split: your part of the fix round
+
+You are the UI writer of this build, resumed in your own session. The backend writer has just had its fix round; its answer is below. You get the failed UI scenarios. Fix what is wrong in the UI. Where a failure is the backend's (a wrong status, a missing field), answer `not a UI bug: <what the backend does, and the input that says otherwise>`; do not change backend code. Then rebuild the UI image and leave the full stack running with `stack.sh up`.
+
+---

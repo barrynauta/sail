@@ -57,6 +57,8 @@ per key, and its models per step):
     command: claude                   # the Claude Code CLI
     model: ""                         # empty: the CLI default; or a model name per step under models:
     models: {write_code: "", write_tests: ""}
+    split_code: false                 # true: step 50 as a backend writer, then a UI writer (roles
+                                      # code_backend and code_ui), each with its own fix round
     permission_mode: acceptEdits      # the agents need to write files and run commands (build, docker)
     allowed_tools: [Bash, Read, Edit, Write, Glob, Grep]
     max_budget_usd: 0                 # per agent call; 0 = no limit
@@ -314,8 +316,15 @@ class Run:
 
     def s_write(self):
         """Steps 40 and 50, in parallel unless agents.parallel is 1."""
+        code = brief("50-code-writer.md", "## Brief for a fresh agent")
+        split = self.split_code()
+        if split:
+            code += brief("50-code-writer.md", "## 50 split: backend writer")
         jobs = {"write_tests": (brief("40-test-writer.md", "## Brief for a fresh agent"), [self.dir / "tests"]),
-                "write_code": (brief("50-code-writer.md", "## Brief for a fresh agent"), [self.dir / "build"])}
+                "write_code": (code, [self.dir / "build"])}
+        if split:
+            jobs["write_ui"] = (brief("50-code-writer.md", "## Brief for a fresh agent")
+                                + brief("50-code-writer.md", "## 50 split: UI writer"), [self.dir / "build"])
         if self.dry:
             for k, (b, own) in jobs.items():
                 self.agent("write", k, self.fill(b), own)
@@ -326,16 +335,42 @@ class Run:
             print(f"  agent {k} finished in an earlier attempt: skipped")
             jobs.pop(k)
         for k, (b, own) in list(jobs.items()):
+            if k == "write_ui" and "write_code" in jobs:
+                continue   # the backend writer is not done: whatever is in work/ is its own
             if any((own[0] / "work").iterdir()):
                 jobs[k] = (b + "\nNote: `work/` already holds a partial result of an earlier attempt of this step that was "
                                "interrupted. Check what is there, keep what is sound, and finish the task.\n", own)
         # agents.parallel: 1 runs the two writers one after the other. A local server with one slot would
         # otherwise switch between two long conversations and lose its prompt cache on every turn.
+        # agents.split_code (17 Dec 2026): the UI writer starts after the backend writer, in the same workspace,
+        # and builds on the backend as it stands (served OpenAPI, compose file, stack.sh, UI-HANDOVER.md).
+        # The test writer still runs next to them.
+        def code_chain(names):
+            out = {}
+            for k in names:
+                b, own = jobs[k]
+                _, rec = self.agent("write", k, self.fill(b), own)
+                self.mark("write", **{k: rec})
+                out[k] = rec
+                if rec.get("is_error"):
+                    break   # no UI on a backend that failed
+            return out
+        chain = [k for k in ("write_code", "write_ui") if k in jobs]
         with cf.ThreadPoolExecutor(int(self.ag.get("parallel", 2))) as ex:
-            fut = {ex.submit(self.agent, "write", k, self.fill(b), own): k for k, (b, own) in jobs.items()}
+            fut = {ex.submit(self.agent, "write", k, self.fill(b), own): k for k, (b, own) in jobs.items()
+                   if k not in chain}
+            if chain:
+                fut[ex.submit(code_chain, chain)] = None
             for f in cf.as_completed(fut):
+                if fut[f] is None:
+                    f.result()
+                    continue
                 _, rec = f.result()
                 self.mark("write", **{fut[f]: rec})
+
+    def split_code(self):
+        """agents.split_code: step 50 as a backend writer and a UI writer (off by default; next cycle)."""
+        return bool(self.ag.get("split_code"))
 
     def s_review(self):
         rev_dir = self.dir / "tests/review"
@@ -539,8 +574,22 @@ class Run:
             found = "\n# Engine findings\n\n" + groups_md + "\n" + checks_md + self.stack_findings()
         prompt = (self.fill(brief("50-code-writer.md", "## 55: fix round")) + found
                   + "\n## Failed scenarios\n\n" + bugs + "\n")
-        session = ((self.state().get("steps") or {}).get("write", {}).get("write_code") or {}).get("session_id")
+        written = (self.state().get("steps") or {}).get("write", {})
+        session = (written.get("write_code") or {}).get("session_id")
         ans, rec = self.agent("fix", "fix_55", prompt, [self.dir / "build"], resume=session, model_key="write_code")
+        # Split code writers: the UI writer gets the failed UI scenarios after the backend writer has fixed its
+        # part, in its own session. Every UI failure goes to it; it says "not a UI bug" where the backend is wrong.
+        ui_rows = [r for r in rows if r.startswith("- [ui]")]
+        if self.split_code() and (ui_rows or self.dry):
+            ui_prompt = (self.fill(brief("50-code-writer.md", "## 55: fix round"))
+                         + brief("50-code-writer.md", "## 55 split: UI writer") + found
+                         + "\n## Backend writer's answer\n\n" + (ans.strip() or "(none)")
+                         + "\n\n## Failed UI scenarios\n\n" + "\n".join(ui_rows) + "\n")
+            ans_ui, rec_ui = self.agent("fix", "fix_55_ui", ui_prompt, [self.dir / "build"],
+                                        resume=(written.get("write_ui") or {}).get("session_id"), model_key="write_ui")
+            if not self.dry:
+                self.mark("fix", fix_55_ui=rec_ui)
+                ans += "\n\n## Answer of the UI writer\n\n" + ans_ui.strip()
         if not self.dry:
             fb = self.dir / "build/feedback"
             fb.mkdir(parents=True, exist_ok=True)
