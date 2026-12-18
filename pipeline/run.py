@@ -277,7 +277,15 @@ class Run:
                "--settings", json.dumps(settings),
                # No MCP servers or claude.ai connectors of the user (mail, chat, notes, health): only the ones
                # agents.mcp_servers names, by default none.
-               "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": self.ag.get("mcp_servers") or {}})]
+               "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": self.ag.get("mcp_servers") or {}}),
+               # No skills or slash commands of the user either (18 Dec 2026): without this flag a run agent saw every
+               # skill in ~/.claude/skills and every plugin, including ones that hand work to other models. A brief
+               # that needs a skill of the engine names its file, and the agent reads it (skills/ is sealed).
+               "--disable-slash-commands",
+               # Nor the user's own settings and global CLAUDE.md (18 Dec 2026): a step 20b test agent quoted the
+               # user's personal instructions. Only the run folder's own settings count, and the engine seal stops a run
+               # when an agent leaves any there.
+               "--setting-sources", "project,local"]
         for d in own:
             cmd += ["--add-dir", str(d)]
         if cli_model:
