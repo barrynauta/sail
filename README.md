@@ -221,6 +221,18 @@ Every agent step runs through the Claude Code CLI, so a step can run on another 
 
 The test is a swap of one student, not of the exam: in an off-boarding run, DeepSeek V4 Pro writes the code and the tests stay those of run 7, unchanged and sealed, so the score compares with Claude's directly. Anything a person changes in that code is written down in the run's `HAND-FIXES.md` and counts against the model. Results: DeepSeek V4 Pro is NOT GOOD ENOUGH after two fix rounds (156 of 208 criteria pass, 75 %; held-out 53 of 54; one hand fix); Mistral stopped after its first fix round (37 of 208).
 
+### Model benchmark as a routine (18 December 2026)
+
+[`benchmark.py`](./pipeline/benchmark.py) turns the swap above into a repeatable run with a table. The project's `benchmark.yaml` names the exam (a GOOD ENOUGH run whose sealed suite never changes, today Off-boarding run 7), the role that is swapped (the code writer) and the contenders (an agents overlay each). `./factory benchmark run <contender>` copies the exam's suite into a new run `bench-<contender>-<date>`, checks that it is identical to the exam, seals it, and lets only the code writer work: no test writer, no suite review, no UI writer. It then runs the steps that decide the score (stack, suites, one fix round, verify) and the held-out checks, and stops a contender that runs longer than `max_hours`. `./factory benchmark table` writes `benchmark.md` in the project: code by, verdict, criteria passed, held-out, hours, cost and hand fixes per run, with the exam as the reference row and the earlier hand-made swaps included. `local_only: true` (the default) refuses any contender that is not a local model, so a benchmark costs no credits and nothing leaves the machine. `./factory benchmark run --due --yes` picks the contender whose last run is oldest, once `every_days` have passed; [`benchmark.plist.example`](./pipeline/benchmark.plist.example) is a schedule for it, not installed.
+
+The table today:
+
+| Run | Code by | Verdict | Criteria passed | Held-out | Hours | Cost USD |
+|---|---|---|---|---|---|---|
+| run7 (exam) | Claude (default) | GOOD ENOUGH | 208 of 208 | 54 of 54 | 3.3 | 24.63 |
+| deepseek-b1 | DeepSeek V4 Pro, Ollama Cloud | NOT GOOD ENOUGH | 156 of 208 | 53 of 54 | 5.4 | billed by Ollama |
+| mistral-b1 | Mistral Large 4, Ollama Cloud | NOT GOOD ENOUGH | 37 of 208 | 7 of 54 (auth broken) | 10.7 | billed by Ollama |
+
 ### Other spec-driven initiatives
 
 GitHub Spec Kit, OpenSpec, Tessl, BMAD, the AIDE extension, Kiro and release-side factories such as LaunchDarkly are compared in [`docs/related-work.md`](./docs/related-work.md), with what this factory takes from each and outside evidence for its main choices.
