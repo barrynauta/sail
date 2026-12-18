@@ -1,0 +1,69 @@
+# The workflows the factory offers behind one entry point (pipeline/workflow.py).
+# A workflow is a list of steps. Each step runs one engine script; the entry point shows the plan,
+# checks the inputs, asks the person to confirm, runs the steps in order and records the run.
+#
+# Fields of a step:
+#   id, name       how the plan and the record show it
+#   run            engine script and arguments. {component} is the component name; {code} expands
+#                  to every code directory given with --code
+#   model          who does the work: "script" (no model), "local" (Ollama, RETRO_MODEL: no credits)
+#                  or "agent" (Claude Code CLI: credits)
+#   needs          inputs the step cannot run without: code (--code directories), stories
+#                  (specs/stories of the component)
+#   skip_without   an input whose absence skips the step instead of stopping the workflow
+#   writes         files the step writes, relative to the component folder. They are copied into
+#                  the run folder afterwards, so a later run does not overwrite the record.
+#
+# A workflow with status: planned is listed but refused, with what it will do.
+
+new-build:
+  title: New build from the specifications
+  status: elsewhere
+  purpose: >
+    Build a component from its stories, API definitions, processes and data models, and verify it.
+    This is the factory's original path and keeps its own commands: ./factory run <component> <run>
+    (steps 40 to 70) and ./factory baseline for patches on an accepted build.
+
+retro-docs:
+  title: Retro-documentation of existing code
+  status: ready
+  purpose: >
+    Read an existing system's code back into stories with Given/When/Then criteria, without seeing
+    any story, and compare them with the stories the component has. Answers: what does this system
+    actually do, and where does it differ from what was asked? Useful on its own, for example to
+    document a component before it is handed to another team, and as input for a replacement build.
+  inputs:
+    code: local git checkouts of the component's repositories, at the commit to describe (--code, one or more)
+    stories: the component's specs/stories, optional; without them only the stories from the code are written
+  steps:
+    - id: 13a
+      name: read the code back into stories (sees only the code)
+      run: [retro_docs, "{component}", "{code}", "--pass=retro"]
+      model: local
+      needs: [code]
+      writes: [retro/retro-stories.json, retro/retro-stories.md]
+    - id: 13b
+      name: compare with the stories (conflict, code-only, story-only, covered)
+      run: [retro_docs, "{component}", "--pass=diff"]
+      model: local
+      needs: [stories]
+      skip_without: stories
+      writes: [retro/retro-diff.json, retro/retro-diff.md, validation/retro-findings.json]
+
+bug-fix:
+  title: Bug fix on existing code, test first
+  status: planned
+  purpose: >
+    Turn a bug report into a sealed test that fails on the current code, prove it fails, let the
+    code writer patch the code without seeing the test, and judge the patch: the new test passes, no
+    earlier test fails, the scans stay clean. At most two patch rounds, then a person decides. Output:
+    a patch file with the evidence, never a merge request.
+
+modernisation:
+  title: Modernisation assessment of existing code
+  status: planned
+  purpose: >
+    Report, without changing code, on an existing component: its stack and versions against the
+    project's chosen stack, frameworks past their end of life, known vulnerabilities, the guideline
+    rules, and how much of its behaviour the stories cover (from retro-docs). Ends with a
+    recommendation per component: keep, patch, or rebuild with the factory.

@@ -23,6 +23,8 @@ The idea comes from the retro-documentation workflow of the AI.Backbone orchestr
 ./factory retro_docs contract-management --pass=diff                         # only 13b, after a change to the stories
 ```
 
+Or as a workflow of its own, with a plan to confirm and a record per run: `./factory workflow retro-docs <component> --code <dir> [<dir> ...]` (see [workflows](../README.md#workflows-more-than-one-way-in)). Second run that way, 18 Dec 2026, same code: 13a 70 s, 26 stories; 13b 151 s, 15 conflict, 42 code-only, 94 story-only, 11 covered, 12 replaced, close to the first trial below.
+
 The code directories are local checkouts of the repositories in `sources.yaml` at the commit to compare with; the commit of each is written into the output.
 
 ## The four kinds
