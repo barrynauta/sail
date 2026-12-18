@@ -173,7 +173,7 @@ A new build from the specifications was the factory's only path. An existing sys
 | Workflow | Status | What it does |
 |---|---|---|
 | new-build | own commands | Build from the specs and verify: `./factory run`, `./factory baseline` |
-| retro-docs | ready | Read the code back into stories without seeing any story (13a), compare them with the component's stories (13b). Runs on a local model, no credits |
+| retro-docs | ready | Read the code back into stories without seeing any story (13a), compare them with the component's stories (13b), and draw the business processes as an ArchiMate model for Archi, traced to the code (13c). Runs on a local model, no credits |
 | bug-fix | planned | A sealed test that fails on the current code first, then a patch by a code writer that never sees the test, judged by the same suite; two rounds, then a person decides |
 | modernisation | planned | A report, no code change: stack and versions, end-of-life frameworks, vulnerabilities, guideline rules, story coverage; keep, patch or rebuild per component |
 
