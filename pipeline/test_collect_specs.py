@@ -11,15 +11,30 @@ def parse(args):
 
 
 def test_requirements_mode_keeps_every_key():
-    a = parse(collect_specs.stories_args(False, KEYS))
-    assert a.keys == KEYS
-    assert a.from_requirements == ""   # empty: a fresh shallow clone
+    for source in (None, "requirements"):
+        a = parse(collect_specs.stories_args(source, KEYS))
+        assert a.keys == KEYS
+        assert a.from_requirements == ""   # empty: a fresh shallow clone
+        assert not a.jira_fallback
 
 
 def test_jira_mode_passes_keys_only():
-    a = parse(collect_specs.stories_args(True, KEYS))
+    a = parse(collect_specs.stories_args("jira", KEYS))
     assert a.keys == KEYS
     assert a.from_requirements is None
+
+
+def test_requirements_then_jira():
+    a = parse(collect_specs.stories_args("requirements, jira", KEYS))
+    assert a.keys == KEYS
+    assert a.from_requirements == ""
+    assert a.jira_fallback
+
+
+def test_unknown_source_stops():
+    import pytest
+    with pytest.raises(SystemExit):
+        collect_specs.stories_args("confluence", KEYS)
 
 
 def test_bare_flag_would_swallow_the_first_key():

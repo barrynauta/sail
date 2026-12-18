@@ -5,7 +5,8 @@ Reads <component>/sources.yaml and writes a new, dated input set: the OpenAPI fi
 business processes from the project's GitLab (project.yaml gitlab_url) at the pinned commits,
 and the stories (through collect_stories.py): their text from the published Simpl-Open
 requirements (code.europa.eu, simpl-open/foundations/requirements, public since Dec 2026),
-or from Jira with the local model when the manifest says stories.source: jira. Also writes
+or from Jira with the local model when the manifest says stories.source: jira, or both with
+stories.source: "requirements, jira" (published where published, the rest from Jira). Also writes
 SOURCES.json: the full commit ids, the story keys and a sha256 per file, so the set can be
 checked later.
 
@@ -129,11 +130,19 @@ def jira_keys(stories):
     return sorted(keys, key=lambda k: int(k.split("-")[1]))
 
 
-def stories_args(jira, keys):
-    """The collect_stories.py arguments after --out. --from-requirements takes an optional value, so
-    it is written as --from-requirements= (empty: a fresh clone); a bare flag would take the first key
-    as the clone folder and drop that story."""
-    return [*([] if jira else ["--from-requirements="]), *keys]
+def stories_args(source, keys):
+    """The collect_stories.py arguments after --out, for the manifest's stories.source: 'jira',
+    'requirements' (the default) or 'requirements, jira' (published where published, the rest from
+    Jira). --from-requirements takes an optional value, so it is written as --from-requirements=
+    (empty: a fresh clone); a bare flag would take the first key as the clone folder and drop that story."""
+    source = (source or "requirements").replace(" ", "")
+    if source == "jira":
+        return [*keys]
+    if source == "requirements,jira":
+        return ["--from-requirements=", "--jira-fallback", *keys]
+    if source == "requirements":
+        return ["--from-requirements=", *keys]
+    sys.exit(f"stories.source {source!r}: use jira, requirements, or 'requirements, jira'")
 
 
 def main():
@@ -184,9 +193,9 @@ def main():
         p.write_bytes(data)
 
     if keys:
-        jira = (manifest.get("stories") or {}).get("source") == "jira"
+        source = (manifest.get("stories") or {}).get("source")
         subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "collect_stories.py"), "--out", str(out / "stories"),
-                        *stories_args(jira, keys)], check=True)
+                        *stories_args(source, keys)], check=True)
 
     record = {
         "component": a.component,
