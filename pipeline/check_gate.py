@@ -63,7 +63,7 @@ LEVELS = {
     "design": "Technical design: security, resilience, logging, integration mechanics",
     "glossary": "Glossary: terms and names",
     "environment": "Build and test environment only, not a specification",
-    "method": "How the spec factory reads the sources, not a specification",
+    "method": "How SAIL reads the sources, not a specification",
 }
 BP_EFFECTS = ("none", "confirms", "failure-path")
 

@@ -1,11 +1,11 @@
 ---
 name: spec-lifecycle
-description: Run a new process or component through the seven steps of the software life cycle (requirements, architecture, user stories and acceptance criteria, UX and UI, code, testing, documentation) with templates, writer agents, script checks, independent reviewer agents, a verifier, approver decisions and a carrier that writes approved answers into every step. Steps 5 to 7 hand over to the spec factory. Use when the user says "write a spec for a new process", "run the life cycle", "spec-lifecycle", "validate step N", "carry the decisions", or wants a new process specified step by step with people approving each step.
+description: Run a new process or component through the seven steps of the software life cycle (requirements, architecture, user stories and acceptance criteria, UX and UI, code, testing, documentation) with templates, writer agents, script checks, independent reviewer agents, a verifier, approver decisions and a carrier that writes approved answers into every step. Steps 5 to 7 hand over to SAIL. Use when the user says "write a spec for a new process", "run the life cycle", "spec-lifecycle", "validate step N", "carry the decisions", or wants a new process specified step by step with people approving each step.
 ---
 
 # spec-lifecycle
 
-Takes a new process from dictated requirements to a built, tested and documented component, one life-cycle step at a time. People decide in every step; AI drafts, checks and reviews. Steps 1 to 4 are written here. Steps 5 to 7 are run by the spec factory (this repository's `pipeline/`); this skill hands over to it and does not re-implement it.
+Takes a new process from dictated requirements to a built, tested and documented component, one life-cycle step at a time. People decide in every step; AI drafts, checks and reviews. Steps 1 to 4 are written here. Steps 5 to 7 are run by SAIL (this repository's `pipeline/`); this skill hands over to it and does not re-implement it.
 
 `{SKILL}` below is this folder. `{ENGINE}` is the spec-factory repository (two levels up). `{PROCESS}` is the folder of one process. `{STANDARDS}` is the approved baseline (`standards:` in `lifecycle.yaml`, default `{PROCESS}/STANDARDS.md`). `{FACTORY}` is a factory project folder (see the engine README, "Engine and project").
 
