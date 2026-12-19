@@ -117,6 +117,7 @@ import code_scan  # noqa: E402
 import sonar_scan  # noqa: E402
 import effort  # noqa: E402
 import failure_groups  # noqa: E402
+import replaced_refs  # noqa: E402
 import interfaces  # noqa: E402
 import runlog  # noqa: E402
 import outbound_check  # noqa: E402
@@ -782,7 +783,8 @@ class Run:
             groups_md = failure_groups.to_md(failure_groups.groups(reports))
             checks_md, _ = self.interface_checks("before-fix")
             (self.dir / "report/checks/before-fix/failure-groups.md").write_text(groups_md, encoding="utf-8")
-            found = "\n# Engine findings\n\n" + groups_md + "\n" + checks_md + self.stack_findings()
+            found = ("\n# Engine findings\n\n" + groups_md + "\n" + checks_md + self.stack_findings()
+                     + self.replaced_findings("before the fix round"))
         prompt = (self.fill(brief("50-code-writer.md", "## 55: fix round")) + found
                   + "\n## Failed scenarios\n\n" + bugs + "\n")
         written = (self.state().get("steps") or {}).get("write", {})
@@ -808,6 +810,11 @@ class Run:
                                              + bugs + "\n\n## Answer of the code writer\n\n" + ans.strip() + "\n",
                                              encoding="utf-8")
             self.mark("fix", fix_55=rec, failed_before=len(rows))
+            after = self.replaced_findings("after the fix round")
+            if after:
+                (self.dir / "report/checks").mkdir(parents=True, exist_ok=True)
+                (self.dir / "report/checks/replaced-decisions.md").write_text(after, encoding="utf-8")
+            self.mark("fix", replaced_cited_after=after.count("\n| ") - 1 if after else 0)
         self.check_seal("the suites of the fix round")
         after = self.security_scan("after-fix")
         if not self.dry:
@@ -821,6 +828,19 @@ class Run:
         self.suite("api")
         self.check_api_ran()
         self.suite("ui")
+
+    def replaced_findings(self, when):
+        """Places in the build that cite a replaced decision (replaced_refs.py, 19 Dec 2026), as markdown."""
+        dec = self.dir / "build/input/decisions/decisions.json"
+        if not dec.exists():
+            return ""
+        try:
+            hits = replaced_refs.find(json.loads(dec.read_text(encoding="utf-8")), self.dir / "build/work")
+        except (OSError, ValueError):
+            return ""
+        if hits:
+            print(f"  {when}: {len(hits)} places in the build cite a replaced decision", flush=True)
+        return replaced_refs.to_md(hits)
 
     def stack_findings(self):
         """The technology stack check before the fix round (13 Dec 2026): Off-boarding run 8 missed six standard
