@@ -15,6 +15,13 @@ package.json) must hold the files of repository.required.
 Writes <run>/report/stack.json and stack.md. Exit 4 when anything does not match: the run goes on
 but is not accepted until the build matches or a person-approved decision records the deviation.
 
+Build systems (19 Dec 2026): the stack may name its build systems, `build_systems: [maven, npm, swiftpm]`.
+Without that list the check reads Maven when the stack has a `backend` section and npm when it has a
+`frontend` section, as before. Maven and npm keep their detailed checks here; every other build system is
+read through build_readers.py and checked against the stack's section of the same name (language
+version, platforms, required packages, not_used). A build system the stack names but no reader knows is
+reported "not checked" and does not count as a mismatch.
+
 Approved deviations (13 Dec 2026): a decision in <component>/decisions/decisions.json with status approved and
 a field stack_deviation, {"items": ["spring-boot-starter-data-jpa"], "runs": ["simpl-open-offboarding-run8"]},
 turns each not matching row whose check names one of the items into "approved (D<id>)"; it no longer counts as
@@ -31,6 +38,7 @@ from pathlib import Path
 
 import yaml
 
+import build_readers
 from project import CFG, ROOT, component_dir, engine_ref  # noqa: E402
 
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
@@ -114,14 +122,16 @@ def main():
     work = run / "build/work"
     # stubs/ hold the test doubles of other components (the run's stack), not the component itself.
     skip = lambda p: any(x in p.parts for x in ("node_modules", "target", "dist", ".git", "stubs"))  # noqa: E731
-    poms = [p for p in work.rglob("pom.xml") if not skip(p)]
-    pkgs = [p for p in work.rglob("package.json") if not skip(p)]
+    systems = [str(x).lower() for x in (st.get("build_systems") or
+                                        (["maven"] if st.get("backend") else []) + (["npm"] if st.get("frontend") else []))]
+    poms = [p for p in work.rglob("pom.xml") if not skip(p)] if "maven" in systems else []
+    pkgs = [p for p in work.rglob("package.json") if not skip(p)] if "npm" in systems else []
     rows = []  # (area, check, expected, found, ok)
 
-    def add(area, check, exp, found, ok):
-        rows.append({"area": area, "check": check, "expected": exp, "found": found, "ok": bool(ok)})
+    def add(area, check, exp, found, ok, note=None):
+        rows.append({"area": area, "check": check, "expected": exp, "found": found, "ok": bool(ok), **({"note": note} if note else {})})
 
-    be = st.get("backend") or {}
+    be = (st.get("backend") or {}) if "maven" in systems else {}
     if be and not poms:
         add("backend", "pom.xml", "a Maven build", "none", False)
     for p in poms:
@@ -155,7 +165,7 @@ def main():
             if bad.split()[0].lower() in ("flyway",):
                 add("backend", f"not used: {bad}", "absent", ", ".join(hit) or "absent", not hit)
 
-    fe = st.get("frontend") or {}
+    fe = (st.get("frontend") or {}) if "npm" in systems else {}
     ui_pkgs = [p for p in pkgs if (json.loads(p.read_text(encoding="utf-8")).get("dependencies"))]
     if fe and not ui_pkgs:
         add("frontend", "package.json", "a frontend build", "none", False)
@@ -178,11 +188,29 @@ def main():
             add("frontend", "yarn.lock", "present", "present" if (p.parent / "yarn.lock").exists() else "missing",
                 (p.parent / "yarn.lock").exists())
 
+    other_roots = set()
+    for sysname in systems:
+        if sysname in ("maven", "npm"):
+            continue
+        reader = build_readers.READERS.get(sysname)
+        if not reader or not reader["read"]:
+            add(sysname, "build system", "a reader", "none", True,
+                note=f"not checked: no reader for {sysname} (pipeline/build_readers.py)")
+            continue
+        found = build_readers.manifests(work, sysname)
+        if not found:
+            add(sysname, reader["manifest"], f"a {sysname} build", "none", False)
+        for m in found:
+            other_roots.add(m.parent)
+            for r in build_readers.generic_rows(sysname, st.get(sysname) or {}, reader["read"](m), str(m.relative_to(work))):
+                add(*r)
+
+    manifest_names = {r["manifest"] for r in build_readers.READERS.values()}
     req = (st.get("repository") or {}).get("required") or []
-    for root in sorted({p.parent for p in poms} | {p.parent for p in ui_pkgs}):
+    for root in sorted({p.parent for p in poms} | {p.parent for p in ui_pkgs} | other_roots):
         for r in req:
             names = [n.strip() for n in re.sub(r"\(.*?\)", "", r).split(" or ")]
-            if any(n in ("pom.xml", "package.json") for n in names):
+            if any(n in manifest_names for n in names):
                 continue
             if r.startswith("openapi/") and not (root / "pom.xml").exists():
                 continue
@@ -206,7 +234,8 @@ def main():
           f"**{'Stack: matches.' if not bad else f'Stack: {len(bad)} of {len(rows)} checks do not match. The run is not accepted until the build matches, or a person-approved decision records each deviation.'}**",
           "", "| Area | Check | Expected | Found | OK |", "|---|---|---|---|---|"]
     md += [f"| {r['area']} | {r['check']} | {r['expected']} | {r['found']} | "
-           f"{('approved ' + r['approved']) if r.get('approved') else ('yes' if r['ok'] else 'NO')} |" for r in rows]
+           f"{('approved ' + r['approved']) if r.get('approved') else (r['note'] if r.get('note') else ('yes' if r['ok'] else 'NO'))} |"
+           for r in rows]
     (out / "stack.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"stack: {len(rows) - len(bad)} of {len(rows)} checks match")
     if bad:
