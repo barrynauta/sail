@@ -59,3 +59,15 @@ def test_interface_line_says_not_checked_when_nothing_was_read():
     assert line.startswith("0 errors") and "journals read 8 of 8" in line
     assert interface_line(2, None).startswith("2 errors")
     json.dumps(some)
+
+
+def test_interface_checks_writes_its_scope(tmp_path, monkeypatch):
+    """Regression (19 Dec 2026): interface_checks used the scope before it was set and failed every verify step."""
+    import run
+    r = run.Run.__new__(run.Run)
+    r.dir, r.dry, r.prof = make_run(tmp_path), False, {}
+    monkeypatch.setattr(outbound_check, "journal_sources", lambda d: [])
+    md, errs = r.interface_checks("final")
+    data = json.loads((r.dir / "report/checks/final/interfaces.json").read_text())
+    assert data["scope"]["journals_tried"] == 0 and data["scope"]["own_operations"] == 1
+    assert errs == 0 and "Stub lint" in md
