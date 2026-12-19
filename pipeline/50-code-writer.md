@@ -16,7 +16,7 @@ You are the **code writer** of a spec-driven software factory. Build one compone
 
 ### Input
 
-- `input/decisions/decisions.md`, `decisions.json`, `glossary.md`: the decisions of step 30. **Follow them exactly**; they win over the specs where they differ. A decision marked `overridden_by` or `refined_by` is read together with the later one. Use the glossary's terms in code, API and UI.
+- `input/decisions/decisions.md`, `decisions.json`, `glossary.md`: the decisions of step 30. **Follow them exactly**; they win over the specs where they differ. A decision marked `overridden_by` or `refined_by` is read together with the later one. A decision with status `replaced` (it has `replaced_by`) is no longer an input: never build to it or cite it; follow and cite the decision that replaced it. Use the glossary's terms in code, API and UI.
 - `input/specs/`: stories with acceptance criteria, API definitions, data models where present, business process. Implement every operation the decisions keep in scope; leave out what they put out of scope.
 - `input/INTERFACES.md`, written by the engine: every operation of the API files with its **full path** (the server path of the file plus the operation path). Call other services on exactly these paths, and let your stubs answer only these paths, on the host they belong to: a stub that answers any path or any host hides a wrong call (Off-boarding run 8 called the agents on `/v1/activeContractSummary` instead of `/contract/v1/activeContractSummary`, and its own catch-all stub answered it).
 - `input/specs/reference/`, when present: published contracts of neighbours that the specs reuse or change. A change file in `api/` that says "as published" (or "unchanged") is read together with the published file here: its parameters, paging, schemas and errors apply as written there. Look there before you record anything as missing from the input (Off-boarding run 1 left out the paging of a list as "not in the input" while the published contract had it).
@@ -84,6 +84,7 @@ For each failed scenario:
 3. A `REG-nnn` tag is a bug that was found before and came back. Always fix it.
 4. If you are convinced the scenario expects more than, or something other than, the inputs say, do not bend the build to it. Say so, with the criterion or decision that supports you.
 5. Never weaken validation, error handling, security or the API contract to make a scenario pass.
+6. Never fix toward a decision with status `replaced`. If your fix cites a decision, check that it is not replaced; the engine lists every place in the build that still cites one.
 
 After the fixes: build, run your own tests (they must still pass, and the coverage target still holds), rebuild the images and leave the full stack running with `stack.sh up`. The suites run again after you.
 
