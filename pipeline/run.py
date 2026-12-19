@@ -368,8 +368,6 @@ class Run:
         md_o = outbound_check.to_md(ob, "Outbound addresses (code and configuration" + (", stub journals)" if js else ")"))
         (out / "stub-lint.md").write_text(md_l, encoding="utf-8")
         (out / "outbound.md").write_text(md_o, encoding="utf-8")
-        (out / "interfaces.json").write_text(json.dumps({"stub_lint": lint, "outbound": ob, "scope": scope}, indent=1, default=sorted)
-                                             + "\n", encoding="utf-8")
         errs = sum(f["level"] == "error" for f in lint) + sum(f["level"] == "error" for f in ob)
         # What was measured (19 Dec 2026): "0 errors" from a check that read nothing is not a result. Contract Manager
         # run 4 had no WireMock mappings, every journal request answered 404 and no neighbour had a contract.
@@ -378,6 +376,8 @@ class Run:
                  "journals_read": len(js), "journals_tried": len(tried),
                  "neighbour_operations": sum(not o["own"] for o in ops), "own_operations": sum(o["own"] for o in ops)}
         self.if_scope = scope
+        (out / "interfaces.json").write_text(json.dumps({"stub_lint": lint, "outbound": ob, "scope": scope}, indent=1, default=sorted)
+                                             + "\n", encoding="utf-8")
         print(f"  interfaces ({tag}): stub lint {sum(f['level'] == 'error' for f in lint)} errors, outbound "
               f"{sum(f['level'] == 'error' for f in ob)} errors (report/checks/{tag})", flush=True)
         return md_l.replace("# Stub lint", "## Stub lint", 1) + "\n" + md_o.replace("# Outbound", "## Outbound", 1), errs
