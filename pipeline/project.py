@@ -69,4 +69,13 @@ def load_rules():
             for r in json.loads(f.read_text(encoding="utf-8")):
                 r["origin"] = origin
                 rules[r["id"]] = r
+    # Extended rules (19 Dec 2026): guidelines/rules-extended-*.json in the project, a dated addition next to the
+    # frozen copy of step 11, for what the guidelines leave open and every component decided again (API-X01, the
+    # order of checks, was decided four times in two ways). Only rules with status approved count; an extended rule
+    # never replaces a rule of the frozen copy with the same id.
+    for f in sorted((ROOT / "guidelines").glob("rules-extended-*.json")):
+        for r in json.loads(f.read_text(encoding="utf-8")):
+            if r.get("status") == "approved" and r["id"] not in rules:
+                r["origin"] = f"project-extended ({f.name})"
+                rules[r["id"]] = r
     return rules
