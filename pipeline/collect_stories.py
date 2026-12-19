@@ -198,7 +198,7 @@ def story_file(issue, body, today):
 
 # ---------- main ----------
 
-def main():
+def parser():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("keys", nargs="*", help="issue keys, e.g. PROJ-101")
     ap.add_argument("--keys-from", help="take the keys from the *.md file names in this folder")
@@ -206,7 +206,13 @@ def main():
     ap.add_argument("--no-llm", action="store_true", help="Jira mode: plain conversion only, no model")
     ap.add_argument("--from-requirements", nargs="?", const="", metavar="CLONE",
                     help="read the published requirements (a clone folder; empty: make a shallow clone)")
-    a = ap.parse_args()
+    ap.add_argument("--jira-fallback", action="store_true",
+                    help="with --from-requirements: read the stories that are not published from Jira")
+    return ap
+
+
+def main():
+    a = parser().parse_args()
 
     keys = list(a.keys)
     if a.keys_from:
@@ -236,7 +242,12 @@ def main():
                     f.write(story_file(issue, issue["description"], today))  # already Markdown: kept as published
                 print(f"  {key:12} published")
         print(f"done: {len(keys) - len(missing)} stories" + (f", not published: {', '.join(missing)}" if missing else ""))
-        sys.exit(1 if missing else 0)
+        if not missing:
+            sys.exit(0)
+        if not a.jira_fallback:
+            sys.exit(1)
+        print(f"jira fallback: {len(missing)} stories not published, read from Jira")
+        keys = missing
 
     token = os.environ.get("JIRA_PAT") or sys.exit("JIRA_PAT is not set")
     print(f"model: {'none' if a.no_llm else OLLAMA_MODEL}, stories: {len(keys)}")
