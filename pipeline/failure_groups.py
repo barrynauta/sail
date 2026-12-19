@@ -39,10 +39,19 @@ def normalise(msg):
     return m
 
 
+def behave_features(text):
+    """The features of a behave JSON report. A harness may write an object instead of a list when a suite
+    has nothing to run (CM run 7: {"note": "no front end ...", "features": []}); read its "features" then."""
+    data = json.loads(text or "[]")
+    if isinstance(data, dict):
+        data = data.get("features") or []
+    return [f for f in data if isinstance(f, dict)] if isinstance(data, list) else []
+
+
 def failures(reports):
     for rp in reports:
         mode = Path(rp).stem
-        for feature in json.loads(Path(rp).read_text() or "[]"):
+        for feature in behave_features(Path(rp).read_text()):
             for el in feature.get("elements", []):
                 if el.get("type") == "background" or el.get("status") not in ("failed", "error"):
                     continue
