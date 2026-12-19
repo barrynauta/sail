@@ -694,7 +694,7 @@ class Run:
         rep = self.dir / "tests/work/reports/api.json"
         ran = 0
         if rep.exists():
-            for feature in json.loads(rep.read_text() or "[]"):
+            for feature in failure_groups.behave_features(rep.read_text()):
                 ran += sum(1 for e in feature.get("elements", []) if e.get("status") in ("passed", "failed"))
         if not ran:
             raise RuntimeError(f"{rep} holds no passed or failed scenario: the API suite did not run. "
@@ -735,7 +735,7 @@ class Run:
             rep = self.dir / f"tests/work/reports/{mode}.json"
             if not rep.exists():
                 continue
-            for feature in json.loads(rep.read_text() or "[]"):
+            for feature in failure_groups.behave_features(rep.read_text()):
                 for el in feature.get("elements", []):
                     if el.get("type") == "background" or el.get("status") not in ("failed", "error"):
                         continue
