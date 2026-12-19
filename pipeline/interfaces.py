@@ -9,7 +9,8 @@ Why (13 Dec 2026): in Off-boarding run 8 the code writer called the participant 
 right path is /contract/v1/activeContractSummary (D108). The split between server and path is easy to lose;
 a table with the full path is not. The same matcher serves stub_lint.py and outbound_check.py.
 
-A specification is "own" when the build has a folder with the same name (offboarding-be under build/work),
+A specification is "own" when the build has a folder with the same name, also nested and without a -be / -fe
+suffix (offboarding-be under build/work; contract-manager-be as backend/contract-manager),
 or when it is the only service with operations in specs/api (Schema Manager's flat api/schema_openapi.yaml,
 Onboarding's api/onboarding-be built into backend/): its operations are what the build serves, not what it calls.
 
@@ -45,9 +46,33 @@ def spec_files(run_dir):
     return out
 
 
-def own_names(run_dir):
+SKIP_DIRS = {"stubs", "node_modules", "target", "dist", ".git", ".build", "build-output", "docs", "tests"}
+SUFFIX = re.compile(r"-(be|fe|backend|frontend|service|api)$")
+
+
+def base_name(name):
+    """contract-manager-be -> contract-manager: the build may drop the suffix of the specification's folder."""
+    return SUFFIX.sub("", name.lower())
+
+
+def own_names(run_dir, depth=3):
+    """Folder names of the build, up to three levels deep (backend/contract-manager), with and without the
+    -be / -fe / -service suffix. Contract Manager run 4 (19 Dec 2026) put contract-manager-be into
+    backend/contract-manager; the old rule only looked at build/work itself and took every operation for a
+    neighbour's."""
     work = Path(run_dir) / "build/work"
-    return {p.name for p in work.iterdir() if p.is_dir()} if work.exists() else set()
+    out = set()
+    if not work.exists():
+        return out
+
+    def walk(d, level):
+        for c in d.iterdir():
+            if c.is_dir() and c.name not in SKIP_DIRS and not c.name.startswith("."):
+                out.update({c.name, base_name(c.name)})
+                if level < depth:
+                    walk(c, level + 1)
+    walk(work, 1)
+    return out
 
 
 def load_ops(run_dir):
@@ -80,7 +105,8 @@ def load_ops(run_dir):
                 seen.add(key)
                 ops.append({"service": service, "method": m.upper(), "base": base, "path": path, "full": full,
                             "operation": (item[m] or {}).get("operationId", ""),
-                            "file": str(f.relative_to(run_dir)), "own": service in own})
+                            "file": str(f.relative_to(run_dir)),
+                            "own": service in own or base_name(service) in own})
     in_api = {o["service"] for o in ops if o["file"].startswith("build/input/specs/api/")}
     if len(in_api) == 1 and not any(o["own"] for o in ops):
         for o in ops:

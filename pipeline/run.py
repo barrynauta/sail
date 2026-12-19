@@ -160,6 +160,17 @@ def now():
     return datetime.datetime.now().isoformat(timespec="seconds")
 
 
+def interface_line(n_err, scope):
+    """The interfaces line of checks.json. 'not checked' when the check had nothing to read: no WireMock mappings,
+    no stub journal and no neighbour contract (acceptance.py then reports it as not measured)."""
+    if scope and not scope["wiremock_mappings"] and not scope["journals_read"] and not scope["neighbour_operations"]:
+        return ("not checked: no WireMock mappings, no stub journal read "
+                f"({scope['journals_tried']} tried) and no neighbour contract in the input")
+    s = (f" (stub mappings {scope['wiremock_mappings']}, journals read {scope['journals_read']} of {scope['journals_tried']}, "
+         f"neighbour operations {scope['neighbour_operations']})") if scope else ""
+    return f"{n_err} errors in the stub lint and the outbound addresses (report/checks/final){s}"
+
+
 def brief(md_file, heading):
     """The brief text under a heading: between the first two lines that are exactly '---'."""
     text = (PIPE / md_file).read_text(encoding="utf-8")
@@ -338,10 +349,10 @@ class Run:
         out = self.dir / "report/checks" / tag
         out.mkdir(parents=True, exist_ok=True)
         lint = stub_lint.lint(self.dir)
-        js = []
-        for u in outbound_check.admin_urls(self.dir):
+        js, tried = [], outbound_check.journal_sources(self.dir)
+        for u, fmt in tried:
             try:
-                js.append((u, outbound_check.fetch(u)))
+                js.append((u, outbound_check.fetch_source(u, fmt)))
             except Exception as e:
                 print(f"  stub journal {u}: {e}", flush=True)
         ob = outbound_check.collapse(outbound_check.static(self.dir) + outbound_check.journal(self.dir, js))
@@ -349,9 +360,16 @@ class Run:
         md_o = outbound_check.to_md(ob, "Outbound addresses (code and configuration" + (", stub journals)" if js else ")"))
         (out / "stub-lint.md").write_text(md_l, encoding="utf-8")
         (out / "outbound.md").write_text(md_o, encoding="utf-8")
-        (out / "interfaces.json").write_text(json.dumps({"stub_lint": lint, "outbound": ob}, indent=1, default=sorted)
+        (out / "interfaces.json").write_text(json.dumps({"stub_lint": lint, "outbound": ob, "scope": scope}, indent=1, default=sorted)
                                              + "\n", encoding="utf-8")
         errs = sum(f["level"] == "error" for f in lint) + sum(f["level"] == "error" for f in ob)
+        # What was measured (19 Dec 2026): "0 errors" from a check that read nothing is not a result. Contract Manager
+        # run 4 had no WireMock mappings, every journal request answered 404 and no neighbour had a contract.
+        ops = interfaces.load_ops(self.dir)
+        scope = {"wiremock_mappings": len(list(stub_lint.mapping_files(self.dir))),
+                 "journals_read": len(js), "journals_tried": len(tried),
+                 "neighbour_operations": sum(not o["own"] for o in ops), "own_operations": sum(o["own"] for o in ops)}
+        self.if_scope = scope
         print(f"  interfaces ({tag}): stub lint {sum(f['level'] == 'error' for f in lint)} errors, outbound "
               f"{sum(f['level'] == 'error' for f in ob)} errors (report/checks/{tag})", flush=True)
         return md_l.replace("# Stub lint", "## Stub lint", 1) + "\n" + md_o.replace("# Outbound", "## Outbound", 1), errs
@@ -970,8 +988,7 @@ class Run:
         _, n_if = self.interface_checks("final")
         checks = {"stack": {"ok": s.returncode == 0, "line": last(s)},
                   "coverage": {"ok": c.returncode == 0, "line": last(c)},
-                  "interfaces": {"ok": n_if == 0, "line": f"{n_if} errors in the stub lint and the outbound addresses "
-                                                          "(report/checks/final)"}}
+                  "interfaces": {"ok": n_if == 0, "line": interface_line(n_if, getattr(self, "if_scope", None))}}
         (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
         v = self.sh([sys.executable, PIPE / "acceptance.py", self.comp_name, str(self.dir)], check=False)
         if v.returncode not in (0, 7):

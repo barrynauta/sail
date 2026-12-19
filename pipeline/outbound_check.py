@@ -96,13 +96,41 @@ def static(run_dir):
     return out
 
 
-def admin_urls(run_dir):
+def _profile(run_dir):
     try:
-        prof = yaml.safe_load((Path(run_dir) / "build/input/build.yaml").read_text()) or {}
+        return yaml.safe_load((Path(run_dir) / "build/input/build.yaml").read_text()) or {}
     except Exception:
-        prof = json.loads((Path(run_dir) / "RUN.json").read_text()).get("build_profile", {})
-    ports = prof.get("ports") or {}
+        return json.loads((Path(run_dir) / "RUN.json").read_text()).get("build_profile", {})
+
+
+def admin_urls(run_dir):
+    ports = _profile(run_dir).get("ports") or {}
     return [f"http://localhost:{ports[k]}" for k in ("stubs", "agents_admin") if ports.get(k)]
+
+
+def journal_sources(run_dir):
+    """Where the stub journals are: (url, format). build.yaml `stub_journals` names them, for a stub that is not a
+    WireMock: [{url: http://localhost:8596/connector/__calls, format: calls}, ...]. Format `calls` is a JSON list of
+    {method, path or fullPath, headers}; format `wiremock` (the default) is a WireMock admin base URL. Without the
+    list: the WireMock admin of the ports stubs and agents_admin, as before (19 Dec 2026, Contract Manager run 4:
+    its own stub kept GET /<neighbour>/__calls and every WireMock journal request answered 404)."""
+    given = _profile(run_dir).get("stub_journals")
+    if given:
+        return [(j["url"], j.get("format", "wiremock")) if isinstance(j, dict) else (j, "wiremock") for j in given]
+    return [(u, "wiremock") for u in admin_urls(run_dir)]
+
+
+def fetch_calls(url):
+    """A plain call list (format calls), in the shape journal() reads."""
+    data = _get(url)
+    data = data.get("calls", data.get("requests", [])) if isinstance(data, dict) else data
+    return {"requests": [{"request": {"method": e.get("method", "?"), "url": e.get("fullPath") or e.get("path") or e.get("url", ""),
+                                      "headers": e.get("headers") or {}}, "wasMatched": e.get("matched", True)}
+                         for e in data if isinstance(e, dict)]}
+
+
+def fetch_source(url, fmt):
+    return fetch_calls(url) if fmt == "calls" else fetch(url)
 
 
 def _get(url, data=None):
@@ -218,9 +246,9 @@ def main():
         parts.append("code and configuration")
     js = [(Path(f).name, json.loads(Path(f).read_text())) for f in a.journal_file]
     if a.journal:
-        for u in a.admin or admin_urls(a.run_dir):
+        for u, fmt in ([(x, "wiremock") for x in a.admin] if a.admin else journal_sources(a.run_dir)):
             try:
-                js.append((u, fetch(u)))
+                js.append((u, fetch_source(u, fmt)))
             except Exception as e:
                 print(f"  journal {u}: {e}", file=sys.stderr)
     if js:
