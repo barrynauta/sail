@@ -66,6 +66,7 @@ Every step runs the same six parts. Parts 1, 3, 4 and 6 are separate agents; par
    python3 {SKILL}/scripts/check_ids.py {PROCESS}        # ids unique, traces resolve, coverage of requirements, operations and response codes
    python3 {SKILL}/scripts/check_criteria.py {PROCESS}   # Given/When/Then, main or corner, one action per criterion (step 3 on)
    python3 {SKILL}/scripts/counts.py {PROCESS}           # numbers for the README status table
+   python3 {SKILL}/scripts/health.py {PROCESS}           # per step: form, decided, grounded, validated, current
    ```
    Errors go back to the writer (resume it with the script output) until the scripts pass. Coverage gaps the approver accepts go into `coverage_exceptions` in lifecycle.yaml, each with its reason.
 3. **Validate.** Two to eight reviewer agents, one lens each, in parallel. Each sees only the text (the file paths), never the writer's prompt, reasoning or summary, and never another reviewer's output. Each writes `{PROCESS}/validation/<step>-r<n>/<PREFIX>.md` (for example `validation/03-r1/TST.md`) in the format of `templates/FINDINGS.md`.
@@ -84,7 +85,7 @@ Every step runs the same six parts. Parts 1, 3, 4 and 6 are separate agents; par
    Two lenses by default (the "Default for" column). A full validation runs all eight, once steps 1 to 4 are drafted and before the handover to the factory. The user may name the lenses; lifecycle.yaml `validation` holds the project's defaults.
 4. **Verify.** One verifier agent (`agents/verifier.md`) checks every finding against the text with its own quote, keeps what holds, merges duplicates, refutes the rest, and writes `validation/<step>-r<n>/VERIFIED.md`. It appends the findings that need a choice to the step's QUESTIONS.md as V1, V2, ... with a proposed answer.
 5. **Decide.** The approver (a person) reads QUESTIONS.md and fills the Approver column: "<date>: accepted as proposed", "<date>: yes", "<date>: changed to ...", or leaves it open. Plain corrections in VERIFIED.md are approved as a group. Questions that belong to another owner move to the "Open with other owners" table (O ids) with the default the step follows until they answer. The session that runs this skill presents the questions and records the answers the person gives, in the person's words; it never answers them itself.
-6. **Carry.** A carrier agent (`agents/carrier.md`) writes every approved answer into every step that traces to it, runs the checks and `counts.py`, updates the README status table and adds a JOURNAL entry with the counts. Then the step is approved in README.md by its approver, and the next step starts.
+6. **Carry.** A carrier agent (`agents/carrier.md`) writes every approved answer into every step that traces to it, runs the checks and `counts.py`, updates the README status table and adds a JOURNAL entry with the counts. Then the step is approved in README.md by its approver, the carrier records it with `health.py --approve <NN> --by "<approver>"` (so a later change to this step or an earlier one shows as stale), and the next step starts.
 
 A step may loop more than once (round r2, r3) when the approver asks for it, or when the carried answers changed a lot.
 
@@ -148,6 +149,7 @@ Read only the inputs the brief names.
 - Never decide for an approver. Every open point is a question with a proposed answer.
 - Findings judge the specification, never the people who wrote it.
 - Counts come from `counts.py`, never from memory.
+- Health comes from `health.py`: five signals per step, side by side, never one score. "All checks pass" is only the form signal; report the other four with it, and "not measured" where there is nothing to read.
 - No secrets, tokens, personal data or internal host names in any step.
 
 ## Installing
