@@ -118,6 +118,7 @@ import sonar_scan  # noqa: E402
 import effort  # noqa: E402
 import failure_groups  # noqa: E402
 import interfaces  # noqa: E402
+import runlog  # noqa: E402
 import outbound_check  # noqa: E402
 import stub_lint  # noqa: E402
 
@@ -199,6 +200,7 @@ class Run:
         pa, ca = CFG.get("agents") or {}, self.prof.get("agents") or {}
         self.ag = {**pa, **ca, "models": {**(pa.get("models") or {}), **(ca.get("models") or {})}}
         self.logs = self.dir / "logs"
+        # The run log (19 Dec 2026): every step in detail in report/RUNLOG.jsonl and .md (pipeline/runlog.py).
 
     # ---------- state ----------
     def state(self):
@@ -206,11 +208,40 @@ class Run:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
     def mark(self, step, **kw):
-        if self.dry or not self.dir.exists():
-            return
-        st = self.state()
-        st.setdefault("steps", {}).setdefault(step, {}).update(kw)
-        (self.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        if kw.get("status") == "running":
+            self.log_step_start(step)
+        if not (self.dry or not self.dir.exists()):
+            st = self.state()
+            st.setdefault("steps", {}).setdefault(step, {}).update(kw)
+            (self.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        if kw.get("status") in ("done", "failed"):
+            self.log_step_end(step, kw)
+
+    # ---------- run log ----------
+    @property
+    def rl(self):
+        if getattr(self, "_rl", None) is None:
+            self._rl = runlog.RunLog(self.dir, enabled=not self.dry)
+        return self._rl
+
+    def health_now(self, when):
+        seal = (self.state().get("engine_seal") or {}).get("digest") if self.dir.exists() else None
+        self.rl.event("health", when=when, **runlog.health(self.dir, self.prof.get("compose_project"), seal))
+
+    def log_step_start(self, step):
+        self.rl.step = step
+        self.__dict__.setdefault("_step_t0", {})[step] = time.time()
+        self.rl.event("step", status="running")
+        self.health_now("before")
+
+    def log_step_end(self, step, kw):
+        t0 = self.__dict__.get("_step_t0", {}).get(step, time.time())
+        for item in runlog.changed_results(self.dir, t0 - 1):
+            self.rl.event("result", step=step, **item)
+        self.health_now("after")
+        self.rl.event("step", step=step, status=kw["status"], seconds=round(time.time() - t0),
+                      error=kw.get("error"))
+        self.rl.render()
 
     def done(self, step):
         return (self.state().get("steps") or {}).get(step, {}).get("status") == "done"
@@ -220,7 +251,16 @@ class Run:
         print(f"  $ {' '.join(map(str, cmd)) if isinstance(cmd, list) else cmd}" + (f"   (in {cwd})" if cwd else ""))
         if self.dry:
             return subprocess.CompletedProcess(cmd, 0, "", "")
-        r = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=timeout)
+        t0 = time.time()
+        try:
+            r = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            self.rl.event("command", cmd=" ".join(map(str, cmd)) if isinstance(cmd, list) else str(cmd), cwd=str(cwd or ""),
+                          rc="timeout", seconds=round(time.time() - t0), check=check)
+            raise
+        self.rl.event("command", cmd=" ".join(map(str, cmd)) if isinstance(cmd, list) else str(cmd), cwd=str(cwd or ""),
+                      rc=r.returncode, seconds=round(time.time() - t0), check=check,
+                      tail=((r.stdout or "")[-800:] + "\n" + (r.stderr or "")[-700:]).strip() if r.returncode else None)
         if check and r.returncode != 0:
             raise RuntimeError(f"command failed ({r.returncode}): {cmd}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
         return r
@@ -321,6 +361,8 @@ class Run:
         rec = {"model": model or "default", "role": role, "model_set_by": source, "provider": prov, "cost_usd": (None if prov == "ollama-cloud" else 0.0) if local else out.get("total_cost_usd"),
                "usage": out.get("usage"), "turns": out.get("num_turns"),
                "seconds": round(time.time() - t0), "session_id": out.get("session_id"), "is_error": out.get("is_error")}
+        self.rl.event("agent", label=label, transcript=str((self.logs / f"{label}.md").relative_to(self.dir)), rc=r.returncode,
+                      **{k: v for k, v in rec.items()})
         if out.get("is_error") or r.returncode != 0:
             raise RuntimeError(f"agent {label} ended with an error: {text[-1500:]}")
         self.check_engine(f"after agent {label}")
@@ -524,6 +566,7 @@ class Run:
                             **({"reason": reason} if reason else {}), "files": files, "history": hist}
         (self.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"  suite sealed after {after}: {len(files)} files, {digest[:12]}", flush=True)
+        self.rl.event("seal", what="suite", detail=f"after {after}: {len(files)} files, {digest[:12]}" + (f"; reason: {reason}" if reason else ""))
 
     def check_seal(self, before):
         """Stop when tests/work differs from the seal: only the test side and a person may change the suite."""
@@ -584,6 +627,7 @@ class Run:
                              "files": files, "history": hist}
         (self.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"  engine sealed: {len(files)} files, {digest[:12]}", flush=True)
+        self.rl.event("seal", what="engine", detail=f"{len(files)} files, {digest[:12]}, engine {engine_commit()}")
 
     def agent_config_found(self):
         """Agent configuration in the run folder that a later agent call would load."""
@@ -1181,6 +1225,8 @@ def main():
         missing = [s for s in STEPS[:STEPS.index(a.start)] if not r.done(s)]
         if missing:
             sys.exit(f"--from {a.start}: these earlier steps are not done: {missing}")
+    if not a.dry_run:
+        sys.stdout = runlog.Tee(sys.stdout, r.rl)   # every console line of the run also goes to the run log
     print(f"run {r.dir}{' (dry run)' if a.dry_run else ''}")
     ok, errors, warnings, summary = ai_risk.check(r.prof)
     for w in warnings:
@@ -1204,6 +1250,9 @@ def main():
         if a.agents:
             st["agents_overlay"] = {"file": a.agents, "agents": {k: v for k, v in r.ag.items() if k != "env"}}
         (r.dir / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    r.rl.event("run", step="", component=a.component, run=a.run, steps=steps, dry_run=bool(a.dry_run),
+               reseal=a.reseal, engine=__import__("project").engine_commit(),
+               warnings=[f"AI risk: {w}" for w in warnings] + [f"independence ({ind_mode}): {p}" for p in ind_problems])
     if a.reseal and not a.dry_run:
         r.seal("reseal by a person", reason=a.reseal)
     if pauses:
@@ -1251,6 +1300,8 @@ def main():
         st = r.state().get("steps", {})
         cost = sum((v.get("cost_usd") or 0) for s in st.values() for v in s.values() if isinstance(v, dict))
         print(f"finished; agent cost about {cost:.2f} USD; state in {r.dir / 'RUN.json'}")
+        print(f"run log: {r.dir / runlog.MD}")
+        r.rl.render()
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 
 from project import CFG  # noqa: E402
+import runlog  # noqa: E402
 from acceptance import bar  # noqa: E402
 
 
@@ -66,6 +67,8 @@ def main():
     st.update({"run": new_name, "steps": keep,
                "baseline": {"from": base.name, "verdict_of_baseline": verdict, "patch_round": rnd}})
     (new / "RUN.json").write_text(json.dumps(st, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    runlog.RunLog(new).event("note", step="", what="baseline", base=base.name, verdict_of_baseline=verdict,
+                             patch_round=rnd, limit=limit, kept_steps=list(keep))
     print(f"{new} prepared from {base.name} (verdict {verdict or 'not judged'}), patch round {rnd} of {limit}.\n"
           f"Next: fix test bugs in tests/work if any, then ./factory run {comp} {new_name} --from stack")
 
