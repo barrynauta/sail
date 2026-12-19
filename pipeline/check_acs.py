@@ -6,7 +6,7 @@ Reads <component>/inventory/inventory.json (step 12) and writes
 fails, per AC id. Only what a script can decide reliably: structure and wording.
 Completeness, testability, consistency and correctness are for step 20b (an agent).
 
-The checks and their codes are listed in pipeline/20-validate-acs.md.
+The checks and their codes are listed in skills/stories/validate.md (the stories skill).
 
 Run: python3 pipeline/check_acs.py contract-management
 """

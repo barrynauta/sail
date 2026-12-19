@@ -113,3 +113,12 @@ def test_effort_baseline_needs_a_source_and_input_is_checked(tmp_path):
         effort.add(tmp_path, 0, "nothing")
     with pytest.raises(ValueError):
         effort.add(tmp_path, 1, "x", phase="run")
+
+
+def test_agents_get_no_user_skills_settings_or_mcp_servers():
+    # 18 Dec 2026: a headless agent saw every skill and plugin of the user until --disable-slash-commands.
+    import inspect
+    src = inspect.getsource(run.Run.agent)
+    assert '"--disable-slash-commands"' in src
+    assert '"--strict-mcp-config"' in src
+    assert '"--setting-sources", "project,local"' in src
