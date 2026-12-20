@@ -3,8 +3,7 @@
 # programs (agents, sync, scripts) that read and write the same data. First user: Focus app v2.
 #
 # Read by: sats/sat.py, pipeline/project.py (rule packs and rules_file), skills/spec-lifecycle/scripts/sat.py.
-# The factory section is declared: the factory still assumes a container stack (PREP gaps E2 to E5);
-# making it follow this section is the next engine change.
+# The factory section is read by the orchestrator (pipeline/run.py: briefs, run_skip) and the validation scripts.
 
 id: pna
 title: Personal App SAT
@@ -42,11 +41,20 @@ lifecycle:
     full: [requirements, architecture, security, testability, ux, consistency, operations]
 
 factory:
-  steps: [20, 22, 23, 30, 40, 45, 50, 60, 70, 80]   # no 10 to 13 (no programme intake), no 21 (no OpenAPI); 22 reads user flows
+  # Read by pipeline/run.py (briefs, run_skip) and by the scripts of steps 21 to 23 (steps).
+  steps: [12, 20, 29, 30, 40, 45, 50, 60, 70, 80]   # no 10, 11, 13 (no programme intake); no 21, 22, 23 (no OpenAPI, no business processes, no CDM)
+  briefs:                                           # the SAT's own briefs, same headings as the engine's; a heading not there comes from the engine
+    40-test-writer.md: "{ENGINE}/sats/pna/factory/40-test-writer.md"
+    50-code-writer.md: "{ENGINE}/sats/pna/factory/50-code-writer.md"
+    60-test-writer-ui.md: "{ENGINE}/sats/pna/factory/60-test-writer-ui.md"
+    70-verify.md: "{ENGINE}/sats/pna/factory/70-verify.md"
+  run_skip:                                         # run.py steps this SAT does not run, with the reason
+    store_down: "no separate store to stop; scenarios that make the data folder unreadable cover it (step 40 brief)"
+    fuzz: "no HTTP API to fuzz; malformed files and CLI input are scenarios of step 40"
   tests:
-    black_box: through the CLI on the shared core and the data folder (write files, read files)
-    ui: XCUITest for the macOS screens
-    load: a large data set (stated volume), measuring load, sort and render time
+    black_box: behave through the CLI on the shared core and the data folder (write files, read files)
+    ui: XCUITest for the macOS screens, converted to behave JSON (reports/ui.json)
+    load: a large data set (stated volume), timing the commands the targets name
   build:
     build_systems: [swiftpm]
-    run: xcodebuild, then open the app; no containers
+    run: "stack.sh up: swift build and xcodebuild, the CLI at APP_CLI and the app at APP_BUNDLE; stack.sh images prints nothing"

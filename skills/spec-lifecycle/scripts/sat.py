@@ -54,6 +54,10 @@ def render(s, cfg):
            f"- Full validation: {', '.join(val.get('full_lenses') or lenses.get('full', []))}",
            "- (lifecycle.yaml `validation` overrides the SAT's lenses)", "",
            "## Factory", "", f"- Steps: {', '.join(map(str, s.get('factory', {}).get('steps', [])))}"]
+    for k, v in (s.get("factory", {}).get("briefs") or {}).items():
+        md.append(f"- Brief {k}: `{v}` (the SAT's own)")
+    for k, v in (s.get("factory", {}).get("run_skip") or {}).items():
+        md.append(f"- Not run: {k} ({v})")
     for k, v in (s.get("factory", {}).get("tests") or {}).items():
         md.append(f"- Tests, {k}: {v}")
     for k, v in (s.get("factory", {}).get("build") or {}).items():

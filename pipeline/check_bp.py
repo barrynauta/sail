@@ -42,6 +42,8 @@ def norm_bp(x, ids):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    import project
+    project.skip_unless_sat_step(22, "business process checks")
     name = sys.argv[1]
     comp = component_dir(name)
     inv = json.loads((comp / "inventory/inventory.json").read_text(encoding="utf-8"))

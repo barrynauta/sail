@@ -88,6 +88,26 @@ def sat():
         raise SystemExit(str(e))
 
 
+def sat_briefs(the_sat):
+    """{engine brief file name: path of the SAT's own brief} from sat.yaml factory.briefs."""
+    sats = _sats()
+    return {k: str(sats._expand(v)) for k, v in ((the_sat.get("factory") or {}).get("briefs") or {}).items()}
+
+
+def sat_step(n, the_sat=None):
+    """Whether the project's SAT runs factory step n (sat.yaml factory.steps)."""
+    s = the_sat or sat()
+    return int(n) in [int(x) for x in (s.get("factory") or {}).get("steps", [])]
+
+
+def skip_unless_sat_step(n, what):
+    """For the scripts of one factory step: stop quietly (exit 0) when the SAT does not run that step."""
+    s = sat()
+    if not sat_step(n, s):
+        print(f"SAT {s['id']} ({s['title']}) has no step {n}: {what} skipped")
+        raise SystemExit(0)
+
+
 def load_rules():
     """The engine rules of the project's packs (its SAT's, unless rule_packs is set; minus rules_excluded)
     plus the project's own rules (guidelines/rules.json in the project, from step 11). A project rule

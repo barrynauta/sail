@@ -91,6 +91,8 @@ def walk_props(schema, path, out, seen):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    import project
+    project.skip_unless_sat_step(21, "API checks")
     name = sys.argv[1]
     comp = component_dir(name)
     manifest = yaml.safe_load((comp / "sources.yaml").read_text(encoding="utf-8"))
