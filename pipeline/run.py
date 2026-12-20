@@ -19,7 +19,8 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
   review       agent 45a (suite review, saved as tests/review/SUITE-REVIEW.md), then 45b (the test writer
                of step 40, resumed, fixes or rejects each finding; its answer is appended)
   stack        build/work/stack.sh up (the build's own start command, idempotent)
-  suite        tests/work/run.sh api
+  suite        tests/work/run.sh api. Every suite run (here, ui, rerun, store_down) first restarts the stub
+               services and stops when a service that ran before it stopped during it (stack_guard.py)
   ui           agent 60 (UI test writer), then tests/work/run.sh ui
   fix          one fix round when scenarios failed: agent 50 (the code writer, resumed) gets the failed
                scenarios as a bug list (name, tags, failed step, error; never the feature files), fixes the
@@ -119,6 +120,7 @@ import effort  # noqa: E402
 import failure_groups  # noqa: E402
 import replaced_refs  # noqa: E402
 import local_jwts  # noqa: E402
+import stack_guard  # noqa: E402
 import interfaces  # noqa: E402
 import runlog  # noqa: E402
 import outbound_check  # noqa: E402
@@ -528,8 +530,45 @@ class Run:
     def suite(self, mode, extra_env=None):
         # build.yaml tests.environment reaches the suite as real variables, not only through what the writer copied
         env = {k: str(v) for k, v in ((self.prof.get("tests") or {}).get("environment") or {}).items()}
-        return self.sh(["bash", "run.sh", mode], cwd=self.dir / "tests/work", env={**env, **(extra_env or {})},
-                       check=False, timeout=3600)
+        before = self.restart_stubs(mode)
+        r = self.sh(["bash", "run.sh", mode], cwd=self.dir / "tests/work", env={**env, **(extra_env or {})},
+                    check=False, timeout=3600)
+        self.check_stack_held(mode, before)
+        return r
+
+    def restart_stubs(self, mode):
+        """Restart the stub services before a suite run (stack_guard.py, CM run 8, 20 Dec 2026): an empty call
+        journal and default modes each time. Returns the services as they are after the restart."""
+        proj = self.prof.get("compose_project")
+        if not proj or self.dry:
+            return {}
+        now = stack_guard.services(proj)
+        stubs = stack_guard.stub_services(list(now), (self.prof.get("tests") or {}).get("restart_before_suite"))
+        if stubs:
+            self.sh(["docker", "compose", "-p", proj, "restart", *stubs], timeout=300)
+            t0 = time.time()
+            while time.time() - t0 < 120:
+                now = stack_guard.services(proj)
+                if all(stack_guard.ready(now.get(s)) for s in stubs):
+                    break
+                time.sleep(2)
+            else:
+                raise RuntimeError(f"stub services not ready 120 s after the restart before the {mode} suite: "
+                                   + ", ".join(f"{s} {now.get(s)}" for s in stubs))
+            print(f"  restarted before the {mode} suite: {', '.join(stubs)}", flush=True)
+            self.rl.event("stubs_restarted", mode=mode, services=stubs)
+        return now
+
+    def check_stack_held(self, mode, before):
+        """A service that ran before the suite and stopped during it makes the results void (stack_guard.py)."""
+        proj = self.prof.get("compose_project")
+        if not proj or self.dry or not before:
+            return
+        lost = stack_guard.stopped(before, stack_guard.services(proj))
+        if lost:
+            self.rl.event("stack_lost", mode=mode, services=lost)
+            raise RuntimeError(f"stopped during the {mode} suite: {'; '.join(lost)}. The results of this suite are "
+                               "void. Bring the stack up again (stack.sh up) and resume with --from suite.")
 
     def harness_state(self):
         """Hash of the files that decide how the suite runs: run.sh, support code, step code, environment."""
