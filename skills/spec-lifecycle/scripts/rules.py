@@ -43,6 +43,10 @@ def resolve(cfg, root):
     for r in kept:
         r["origin"] = "engine"
     own, seen = [], {r["id"]: r for r in kept}
+    sat_own = sats.sat_rules(the_sat)
+    for r in sat_own:
+        seen[r["id"]] = r
+    report["sat_rules"] = len(sat_own)
     for rel in sec.get("own") or []:
         f = (root / rel).resolve()
         if not f.exists():
@@ -62,6 +66,7 @@ def write(rules, report, root):
           "These are the only rules writers and reviewers apply and cite.", "",
           f"- SAT: {report['sat']}",
           f"- Engine packs: {', '.join(report['packs'])} ({report['kept']} rules)",
+          f"- Rules of the SAT: {report['sat_rules']}",
           f"- Own rules: {report['own']}",
           "- Excluded engine rules: " + ("none" if not report["excluded"] else "")]
     md += [f"  - {k}: {v}" for k, v in report["excluded"].items()]

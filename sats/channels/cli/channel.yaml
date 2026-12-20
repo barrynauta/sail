@@ -1,0 +1,13 @@
+# Channel: command line (CLI, optionally a text user interface). Design: docs/solution-architecture-templates.md.
+id: cli
+title: Command line
+step4:
+  writer: "{ENGINE}/sats/channels/cli/writer-04.md"
+  templates: ["{ENGINE}/sats/channels/cli/template-04.md"]
+  writes: "commands, options, output (plain and --json), exit codes, help texts, errors, an optional interactive view"
+criteria: "criteria on output, --json fields, exit codes and stderr; scripts and agents as users"
+tests: "the CLI itself, run by the black-box suite (factory step 40)"
+nfr:
+  - {attribute: responsiveness, default: "each command answers below a stated time on a stated data volume"}
+  - {attribute: scriptability, default: "every command has --json, stable field names, exit codes, and never prompts without a terminal (NAT-15)"}
+lens: {name: ux, brief: "{ENGINE}/sats/channels/cli/reviewer-ux.md"}

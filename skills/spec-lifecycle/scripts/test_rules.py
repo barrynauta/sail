@@ -45,3 +45,20 @@ def test_sat_md_lists_steps_channels_and_nfrs(tmp_path):
 def test_a_wrong_choice_stops(tmp_path):
     r = run(tmp_path, "sat: dsc\nrules:\n  packs: [native]\n")
     assert r.returncode != 0 and "unknown rule pack" in r.stderr
+
+
+def test_personal_app_sat(tmp_path):
+    (tmp_path / "lifecycle.yaml").write_text("sat: pna\nchannels: [macos, cli]\n")
+    r = subprocess.run([sys.executable, str(SCRIPT.parent / "sat.py"), str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    md = (tmp_path / "SAT.md").read_text()
+    assert "Personal App SAT" in md and "sats/pna/agents/writer-02-architecture.md" in md and "data integrity" in md
+    assert "channels/macos/reviewer-ux.md" in md and "channels/cli/writer-04.md" in md
+    rules = {x["id"] for x in json.loads((tmp_path / "RULES.json").read_text())}
+    assert "NAT-15" in rules and "MACH-01" not in rules
+
+
+def test_a_channel_the_sat_does_not_allow_stops(tmp_path):
+    (tmp_path / "lifecycle.yaml").write_text("sat: pna\nchannels: [web]\n")
+    r = subprocess.run([sys.executable, str(SCRIPT.parent / "sat.py"), str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode != 0 and "not part of SAT pna" in r.stderr

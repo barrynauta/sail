@@ -41,4 +41,36 @@ def resolve(sat_id, channels=None, where="project.yaml"):
             raise ValueError(f"SAT {sat_id} names channel {c!r}, which has no channels/{c}/channel.yaml")
         sat["channel_defs"][c] = yaml.safe_load(cf.read_text(encoding="utf-8"))
     sat["channels"] = channels
+    missing = [p for p in _paths(sat) if not _expand(p).exists()]
+    if missing:
+        raise ValueError(f"SAT {sat_id} names files that do not exist: {missing}")
     return sat
+
+
+ENGINE = HERE.parent
+SKILL = ENGINE / "skills" / "spec-lifecycle"
+
+
+def _expand(p):
+    return Path(p.replace("{ENGINE}", str(ENGINE)).replace("{SKILL}", str(SKILL)))
+
+
+def _paths(node):
+    """Every brief and template path ({ENGINE}/... or {SKILL}/...) the SAT and its channels name."""
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _paths(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _paths(v)
+    elif isinstance(node, str) and node.startswith(("{ENGINE}/", "{SKILL}/")):
+        yield node
+
+
+def sat_rules(sat):
+    """The SAT's own rules (rules_file, relative to sats/), or an empty list."""
+    import json
+    f = sat.get("rules_file")
+    if not f:
+        return []
+    return [dict(r, origin=f"sat ({sat['id']})") for r in json.loads((HERE / f).read_text(encoding="utf-8"))]
