@@ -72,11 +72,16 @@ SAT_ID = CFG.get("sat")
 SAT_CHANNELS = CFG.get("channels")
 
 
-def sat():
-    """The project's SAT, resolved with its channels. Stops with a message when project.yaml names none."""
+def _sats():
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "sats"))
     import sat as sats
+    return sats
+
+
+def sat():
+    """The project's SAT, resolved with its channels. Stops with a message when project.yaml names none."""
+    sats = _sats()
     try:
         return sats.resolve(SAT_ID, SAT_CHANNELS, where=str(ROOT / "project.yaml"))
     except ValueError as e:
@@ -92,15 +97,18 @@ def load_rules():
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "guidelines"))
     import rule_packs
     rules = {}
+    the_sat = sat()
     f = ENGINE / "guidelines/rules.json"
     if f.exists():
         packs_file = ENGINE / "guidelines/packs.yaml"
         cfg = rule_packs.load_packs(packs_file) if packs_file.exists() else rule_packs.load_packs()
-        packs = RULE_PACKS if RULE_PACKS is not None else sat()["rule_packs"]
+        packs = RULE_PACKS if RULE_PACKS is not None else the_sat["rule_packs"]
         kept, _ = rule_packs.select(json.loads(f.read_text(encoding="utf-8")), packs, RULES_EXCLUDED, cfg)
         for r in kept:
             r["origin"] = "engine"
             rules[r["id"]] = r
+    for r in _sats().sat_rules(the_sat):  # the SAT's own rules (for example NAT- of the Personal App SAT)
+        rules[r["id"]] = r
     f = ROOT / "guidelines/rules.json"
     if f.exists():
         for r in json.loads(f.read_text(encoding="utf-8")):

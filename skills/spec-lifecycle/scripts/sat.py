@@ -40,7 +40,7 @@ def render(s, cfg):
         if st.get("channel"):
             for c, d in s["channel_defs"].items():
                 s4 = d["step4"]
-                md.append(f"| {n} ({c}) | `{s4['writer']}` | {', '.join(s4.get('templates', []))} | {s4.get('writes', '')} | |")
+                md.append(f"| {n} ({c}) | `{s4['writer']}` | {', '.join(s4.get('templates', []))} | {s4.get('writes', '')} | output in `04-ux-ui/{c}/` when there are several channels |")
             continue
         md.append(f"| {n} | `{st['writer']}` | {', '.join(st.get('templates', []))} | {st.get('writes', st.get('criteria', ''))} | "
                   f"{', '.join(st.get('inputs', []))} |")
@@ -60,6 +60,10 @@ def render(s, cfg):
         md.append(f"- Build, {k}: {v if isinstance(v, str) else ', '.join(v)}")
     for c, d in s["channel_defs"].items():
         md.append(f"- UI tests ({c}): {d.get('tests', '')}")
+    md += ["", "## UX lens per channel", ""]
+    for c, d in s["channel_defs"].items():
+        lens = d.get("lens") or {}
+        md.append(f"- {c}: `{lens.get('brief', '')}`; criteria: {d.get('criteria', '')}")
     return "\n".join(md) + "\n"
 
 

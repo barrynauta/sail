@@ -28,11 +28,11 @@ lifecycle:
   # spec-lifecycle steps 1 to 4 (declared; the briefs named here are the skill's existing ones)
   process_steps: business processes (BP), with roles as actors
   steps:
-    1: {writer: agents/writer-01-requirements.md, templates: [01-requirements.md]}
-    2: {writer: agents/writer-02-architecture.md, templates: [02-architecture.md, openapi-skeleton.yaml],
+    1: {writer: "{SKILL}/agents/writer-01-requirements.md", templates: ["{SKILL}/templates/01-requirements.md"]}
+    2: {writer: "{SKILL}/agents/writer-02-architecture.md", templates: ["{SKILL}/templates/02-architecture.md", "{SKILL}/templates/openapi-skeleton.yaml"],
         writes: "ARCHITECTURE.md, business process views (overview and detailed), one OpenAPI per interface",
         inputs: [STANDARDS, RULES, "GUIDELINES/reuse-catalogue.yaml", "ARCH: the programme's architecture", "STYLE: a style OpenAPI", "COMPONENTS: notes on touched components"]}
-    3: {writer: agents/writer-03-stories-and-criteria.md, templates: [03-story.md],
+    3: {writer: "{SKILL}/agents/writer-03-stories-and-criteria.md", templates: ["{SKILL}/templates/03-story.md"],
         criteria: "Given/When/Then per operation and status code, roles, the one error format"}
     4: {channel: true}
   lenses:

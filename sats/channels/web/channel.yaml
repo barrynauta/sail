@@ -3,12 +3,12 @@
 id: web
 title: Web user interface
 step4:
-  writer: agents/writer-04-ux-ui.md
-  templates: [04-screens.md, texts.json]
+  writer: "{SKILL}/agents/writer-04-ux-ui.md"
+  templates: ["{SKILL}/templates/04-screens.md", "{SKILL}/templates/texts.json"]
   writes: "screens per role, text catalogue, navigation, shared patterns, SVG wireframes; the API operation behind each action; e-mails"
 criteria: "UI criteria on screens, roles, accessible names (WCAG 2.5.3, check F-ARIA)"
 tests: "Playwright (factory step 60)"
 nfr:
   - {attribute: accessibility, default: "WCAG 2.1 level AA (EN 301 549)"}
   - {attribute: performance, default: "a page usable within a stated time on a stated connection"}
-lens: ux
+lens: {name: ux, brief: "{SKILL}/agents/reviewer-ux.md"}

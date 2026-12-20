@@ -1,0 +1,13 @@
+# Channel: native macOS user interface. Design: docs/solution-architecture-templates.md (20 Dec 2026).
+id: macos
+title: Native macOS user interface
+step4:
+  writer: "{ENGINE}/sats/channels/macos/writer-04.md"
+  templates: ["{ENGINE}/sats/channels/macos/template-04.md", "{SKILL}/templates/texts.json"]
+  writes: "surfaces (menu bar popover, windows, widgets per family, notifications), states, texts, navigation, shared patterns, wireframes"
+criteria: "UI criteria on the visible result per surface and state, accessibility labels, light and dark"
+tests: "XCUITest (factory step 60)"
+nfr:
+  - {attribute: accessibility, default: "VoiceOver labels on every control, system text size, light and dark, nothing by colour alone (NAT-13)"}
+  - {attribute: responsiveness, default: "menu bar click to a usable popover below a stated time"}
+lens: {name: ux, brief: "{ENGINE}/sats/channels/macos/reviewer-ux.md"}
