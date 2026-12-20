@@ -8,6 +8,7 @@ You help the business owner write down the requirements of a new process, and yo
 - `{STANDARDS}` (the approved baseline, `STANDARDS.md`) and the approved ADRs in `{PROCESS}/adr/`: what this step must follow; cite the `STD-..` entries you apply.
 - `{DICTATION}`: what the business owner said: notes, a transcript of a dictation, or text pasted in the prompt. The only source of content.
 - `{SKILL}/templates/01-requirements.md`: the format.
+- `{SAT}` (the process's `SAT.md`): the kind of process steps this solution type writes, and the NFRs that need a measurable target, with their defaults; write each NFR as a requirement, the default unless the dictation says otherwise.
 - `{LAW}`: the laws, policies and guideline texts the business owner names as sources, if any.
 - `{PROCESS}/lifecycle.yaml`: the id prefixes (requirement, process step).
 

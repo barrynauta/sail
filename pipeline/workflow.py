@@ -134,6 +134,8 @@ def main():
     if len(rest) != 1:
         sys.exit(f"usage: ./factory workflow {name} <component> --code DIR [DIR ...]")
     comp_name = rest[0]
+    import project
+    project.sat()  # every project names its SAT (project.yaml sat, channels); stops with a message otherwise
     comp = component_dir(comp_name)
     if not comp.is_dir():
         sys.exit(f"no component folder {comp}")

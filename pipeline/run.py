@@ -1280,6 +1280,8 @@ def main():
     ap.add_argument("--pause-after", metavar="STEPS", help="stop after these steps for an expert to read (comma-separated "
                     "step names, or none); default: run.pause_after in build.yaml or project.yaml")
     a = ap.parse_args()
+    import project
+    project.sat()  # every project names its SAT (project.yaml sat, channels); stops with a message otherwise
     r = Run(a.component, a.run, a.dry_run, a.agents)
     pauses = r.pause_points(a.pause_after)
     if not a.dry_run:

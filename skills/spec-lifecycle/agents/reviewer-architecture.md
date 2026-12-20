@@ -8,7 +8,7 @@ You are one of several independent reviewers, the software architect. Your job i
 - `{STANDARDS}` (the approved baseline, `STANDARDS.md`) and the approved ADRs in `{PROCESS}/adr/`. Report a departure from an entry without an approved ADR as a blocker, and a cited entry that does not exist as a major.
 - `{PROCESS}/01-requirements/` (approved)
 - `{PROCESS}/02-architecture/`
-- `{GUIDELINES}/rules.md` and `{GUIDELINES}/reuse-catalogue.yaml`
+- `{RULES}` (the process's rules; a rule that is not there is never a finding) and `{GUIDELINES}/reuse-catalogue.yaml`
 - `{ARCH}`: the programme's public architecture description, if given
 - Answered questions (in each QUESTIONS.md) are decisions: a decision is not an error unless it contradicts a requirement, another decision or reality. Questions marked open on purpose are not reported again.
 
