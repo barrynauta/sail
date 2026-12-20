@@ -90,6 +90,8 @@ def load_api(files):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    import project
+    project.skip_unless_sat_step(23, "domain and CDM checks")
     comp = component_dir(sys.argv[1])
     manifest = yaml.safe_load((comp / "sources.yaml").read_text(encoding="utf-8"))
     cdm_map = dict(manifest.get("cdm") or {})

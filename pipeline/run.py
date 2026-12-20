@@ -176,10 +176,22 @@ def interface_line(n_err, scope):
     return f"{n_err} errors in the stub lint and the outbound addresses (report/checks/final){s}"
 
 
+# The SAT may replace a step's brief (sat.yaml factory.briefs, 20 Dec 2026): the same file name and headings,
+# written for that type of solution (the Personal App SAT tests through a CLI, not over HTTP). Filled in main().
+BRIEF_OVERRIDES = {}
+
+
 def brief(md_file, heading):
-    """The brief text under a heading: between the first two lines that are exactly '---'."""
-    text = (PIPE / md_file).read_text(encoding="utf-8")
-    i = text.index(heading)
+    """The brief text under a heading: between the first two lines that are exactly '---'. The SAT's own brief
+    for this file wins when it has the heading; otherwise the engine's."""
+    text = None
+    if md_file in BRIEF_OVERRIDES:
+        own = Path(BRIEF_OVERRIDES[md_file]).read_text(encoding="utf-8")
+        if ("\n" + heading) in ("\n" + own):  # a heading line, not the words in a sentence
+            text = own
+    if text is None:
+        text = (PIPE / md_file).read_text(encoding="utf-8")
+    i = ("\n" + text).index("\n" + heading)
     parts = text[i:].split("\n---\n")
     return parts[1].strip() + "\n"
 
@@ -1281,7 +1293,12 @@ def main():
                     "step names, or none); default: run.pause_after in build.yaml or project.yaml")
     a = ap.parse_args()
     import project
-    project.sat()  # every project names its SAT (project.yaml sat, channels); stops with a message otherwise
+    the_sat = project.sat()  # every project names its SAT (project.yaml sat, channels); stops with a message otherwise
+    BRIEF_OVERRIDES.update(project.sat_briefs(the_sat))
+    off = (the_sat.get("factory") or {}).get("run_skip") or {}
+    unknown = [s for s in off if s not in STEPS]
+    if unknown:
+        sys.exit(f"SAT {the_sat['id']}: factory.run_skip names unknown steps {unknown}; steps are {STEPS}")
     r = Run(a.component, a.run, a.dry_run, a.agents)
     pauses = r.pause_points(a.pause_after)
     if not a.dry_run:
@@ -1333,6 +1350,11 @@ def main():
             continue
         print(f"{s}:")
         t0 = time.time()
+        if s in off:
+            # The SAT switches this step off (sat.yaml factory.run_skip, with its reason): marked done, so --from works.
+            print(f"  SAT {the_sat['id']}: skipped ({off[s]})")
+            r.mark(s, status="done", start=now(), end=now(), seconds=0, skipped_by_sat=off[s])
+            continue
         r.mark(s, status="running", start=now())
         try:
             r.check_engine(f"before {s}")

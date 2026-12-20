@@ -71,8 +71,9 @@ sats/
 
 1. Rule packs (done, branch `feat/project-rule-packs`).
 2. (done, 20 Dec 2026, branch `feat/sat-dsc`) The Data Space Component SAT (`dsc`) + `web` from what SAIL has today, with no change in behaviour: Simpl-Open must give the same results.
-3. (done, 20 Dec 2026, branch `feat/sat-pna`) The Personal App SAT (`pna`) + `macos` + `cli` for Focus app v2: FLOW in step 1, the step 2 template for protocols, CLI and file formats, the step 4 briefs per channel, the native-app rules (NAT-01 to NAT-18). Its factory section is declared; making the factory follow it (E2 to E5) is the next step.
-4. Later channels as needed: `ios`, `widget` (a Claude artifact widget, for which the iphone-widget-builder skill already sets the rules).
+3. (done, 20 Dec 2026, branch `feat/sat-pna`) The Personal App SAT (`pna`) + `macos` + `cli` for Focus app v2: FLOW in step 1, the step 2 template for protocols, CLI and file formats, the step 4 briefs per channel, the native-app rules (NAT-01 to NAT-18).
+4. (done, 20 Dec 2026, branch `feat/sat-factory`) The factory follows the SAT: `steps`, `briefs` and `run_skip` in `sat.yaml` (PREP gaps E2 to E5 of Focus app v2).
+5. Later channels as needed: `ios`, `widget` (a Claude artifact widget, for which the iphone-widget-builder skill already sets the rules).
 
 NFRs are part of the solution type: each type names the quality attributes that must have a measurable target (the engine's NFR-01 asks for performance, reliability, capacity and maintainability, but what they mean differs per type) and gives defaults a project can change. A channel adds its own (web: WCAG 2.1 AA and page load; macos: VoiceOver, Dynamic Type, HIG; cli: exit codes and machine-readable output).
 
