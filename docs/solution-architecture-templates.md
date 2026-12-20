@@ -1,6 +1,6 @@
 # Solution architecture templates (SATs) in SAIL
 
-Status: **proposed**, 20 Dec 2026. Approver: Barry (architect). Follows the rule packs of the same day (`guidelines/packs.yaml`), which are the first, smallest part of this design.
+Status: **proposed**, 20 Dec 2026; structure, default and split decided the same day (see the end); names still open. Approver: Barry (architect). Follows the rule packs of the same day (`guidelines/packs.yaml`), which are the first, smallest part of this design.
 
 ## Problem
 
@@ -42,6 +42,7 @@ A project names one solution type and one or more channels:
 | 2 Architecture | rule packs `core` + `services`; OpenAPI per interface, BP overview and detailed views; inputs: style OpenAPI, reuse catalogue, programme architecture | rule pack `core` + native-app rules; interfaces as a Swift protocol, CLI commands with JSON output and a file format grammar; inputs: interface style, landscape of local tools that share the data, reuse catalogue of frameworks |
 | 3 Stories | criteria on status codes, error format, roles | criteria on states, a fake clock, sleep and wake, outside file changes |
 | 4 UX and UI (per channel) | web: screens per role, ARIA and WCAG 2.1 AA, e-mails, the API operation per action, wireframes | macos: Apple HIG, menu bar popover and window, widgets per family, VoiceOver and Dynamic Type, notifications, light and dark; cli: commands, flags, output (plain and JSON), exit codes, help texts |
+| NFRs | the quality attributes and default measures of a service: availability, RTO and RPO with a tested restore, p95 per operation under a stated load, throughput, health and graceful shutdown, structured logs with a correlation id | the quality attributes of a desktop app: launch time, memory at rest, energy use (a timer runs all day), crash-free use, data integrity (no lost item, atomic writes, conflict copies), timers right after sleep and wake, time zones and DST, minimum OS version |
 | Reviewer lenses | requirements, architecture, api, security, testability, ux, consistency, operations | the same without api; ux per channel |
 | Factory 20 to 23 | ACs, API, BP, domain (CDM) | ACs, user flows, data model; no API or CDM checks |
 | Tests 40, 60 | HTTP suites, Playwright, Schemathesis fuzzing, load per operation | through the CLI and the storage folder, XCUITest for the screens, a large-board test |
@@ -63,7 +64,7 @@ sats/
 
 - `sat.yaml` names, per step: the writer brief and templates, the required inputs, the rule packs, the id prefixes (BP or FLOW), the lenses, and per factory step whether it runs and with which brief.
 - A step that is the same for every SAT keeps its one brief; a SAT only names what differs. The briefs in `skills/spec-lifecycle/agents/` and `pipeline/` stay the shared base; SAT-specific briefs live next to their `sat.yaml`.
-- `lifecycle.yaml` and `project.yaml` name `solution_type` and `channels`. Everything a SAT sets can still be overridden per project (as the rules section does now), and each override is visible in the resolved settings.
+- `lifecycle.yaml` and `project.yaml` must name `solution_type` and `channels`; without them a run stops and says so. Everything a SAT sets can still be overridden per project (as the rules section does now), and each override is visible in the resolved settings.
 - A script resolves the SAT into the process folder (as `rules.py` does for the rules): `RULES.md`, and a `SAT.md` that lists the briefs, templates, lenses and factory steps that apply, so writers, reviewers and the factory read one resolved file.
 
 ## Steps to build it
@@ -73,9 +74,13 @@ sats/
 3. `local-app` + `macos` + `cli` for Focus app v2: FLOW in step 1, the step 2 template for protocols, CLI and file formats, the step 4 briefs per channel, the native-app rules. E2 to E5 become settings of this SAT.
 4. Later channels as needed: `ios`, `widget` (a Claude artifact widget, for which the iphone-widget-builder skill already sets the rules).
 
-## Decisions for the approver
+NFRs are part of the solution type: each type names the quality attributes that must have a measurable target (the engine's NFR-01 asks for performance, reliability, capacity and maintainability, but what they mean differs per type) and gives defaults a project can change. A channel adds its own (web: WCAG 2.1 AA and page load; macos: VoiceOver, Dynamic Type, HIG; cli: exit codes and machine-readable output).
 
-1. Two levels (solution type and channels), or one SAT per combination?
-2. Names: `services` and `local-app`; `web`, `macos`, `cli`.
-3. Whether the Simpl SAT is the default when a project names none (no change for existing projects), or every project must name one.
-4. Whether steps 2 and 3 above are one pull request or two (I propose two: the Simpl SAT first, with a regression run, then the native one).
+## Decisions
+
+| # | Question | Decision (Barry, 20 Dec 2026) |
+|---|---|---|
+| 1 | Two levels (solution type and channels), or one SAT per combination? | Two levels |
+| 2 | Names of the solution types and channels | open |
+| 3 | A default SAT when a project names none, or every project must name one? | Every project must name one; Simpl-Open's projects get theirs in the same pull request |
+| 4 | One pull request or two? | Two: the Simpl SAT first with a regression run, then the native one |
