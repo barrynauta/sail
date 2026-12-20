@@ -37,6 +37,14 @@ coverage_exceptions: {}
 #  LIB-R09: "Reporting is out of scope for the first release (Q4)"
 #  listLoans 406: "Content negotiation is handled by the gateway (AD-07)"
 
+# The guideline rules of this process. scripts/rules.py writes RULES.md from this section; writers and
+# reviewers read only that file. Without the section: every engine rule, as before.
+rules:
+  packs: [core, services]        # engine rule packs (engine guidelines/packs.yaml): core for any solution, services for service-based ones
+  exclude: {}                    # single engine rules left out, each with a reason
+#  NFR-09: "Coverage target set by our own rule APP-12"
+  own: []                        # own rules files (JSON list in the format of the engine's rules.json), relative to this folder
+
 # Lens count for a validation round: 2 by default, 8 for a full validation (SKILL.md, Validate).
 validation:
   default_lenses: [consistency, testability]

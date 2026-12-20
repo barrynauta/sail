@@ -8,7 +8,7 @@ You are one of several independent reviewers, the API reviewer. Your job is to f
 - `{STANDARDS}` (the approved baseline, `STANDARDS.md`) and the approved ADRs in `{PROCESS}/adr/`. Report a departure from an entry without an approved ADR as a blocker, and a cited entry that does not exist as a major.
 - `{PROCESS}/02-architecture/` (ARCHITECTURE.md and `openapi/`)
 - `{PROCESS}/03-stories/`, if written
-- `{GUIDELINES}/rules.md` (the API rules) and `{STYLE}`: the programme's style OpenAPI
+- `{RULES}` (the API rules among them) and `{STYLE}`: the programme's style OpenAPI
 - Answered questions (in each QUESTIONS.md) are decisions: a decision is not an error unless it contradicts a requirement, another decision or reality. Questions marked open on purpose are not reported again.
 
 Never read correspondence, meeting notes, contract material or anything outside the paths above.

@@ -17,7 +17,8 @@
    23,
    70
   ],
-  "notes": "Synonym pairs from step 12b are the starting point."
+  "notes": "Synonym pairs from step 12b are the starting point.",
+  "pack": "core"
  },
  {
   "id": "DDD-02",
@@ -36,7 +37,8 @@
   "steps": [
    23
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-03",
@@ -55,7 +57,8 @@
    50,
    70
   ],
-  "notes": "Often missing in practice; step 23 drafts it."
+  "notes": "Often missing in practice; step 23 drafts it.",
+  "pack": "core"
  },
  {
   "id": "DDD-04",
@@ -75,7 +78,8 @@
    40,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-05",
@@ -93,7 +97,8 @@
    23,
    60
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-06",
@@ -112,7 +117,8 @@
    50,
    70
   ],
-  "notes": "Request and response wrappers are allowed (DDD-07)."
+  "notes": "Request and response wrappers are allowed (DDD-07).",
+  "pack": "core"
  },
  {
   "id": "DDD-07",
@@ -129,7 +135,8 @@
   "steps": [
    23
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-08",
@@ -147,7 +154,8 @@
    23,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-09",
@@ -165,7 +173,8 @@
    23,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-10",
@@ -182,7 +191,8 @@
   "steps": [
    23
   ],
-  "notes": "Many CDMs do not mark value objects; step 23 flags it."
+  "notes": "Many CDMs do not mark value objects; step 23 flags it.",
+  "pack": "core"
  },
  {
   "id": "DDD-11",
@@ -200,7 +210,8 @@
    23,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-12",
@@ -220,7 +231,8 @@
    40,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-13",
@@ -236,7 +248,8 @@
   "steps": [
    23
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-14",
@@ -255,7 +268,8 @@
    50,
    70
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "core"
  },
  {
   "id": "DDD-15",
@@ -272,7 +286,8 @@
   "steps": [
    23
   ],
-  "notes": "The CDM register's concept reference index would serve, but it is missing (17 Nov 2026)."
+  "notes": "The CDM register's concept reference index would serve, but it is missing (17 Nov 2026).",
+  "pack": "core"
  },
  {
   "id": "MACH-01",
@@ -292,7 +307,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-02",
@@ -313,7 +329,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-03",
@@ -333,7 +350,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-04",
@@ -352,7 +370,8 @@
    50,
    60
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-05",
@@ -369,7 +388,8 @@
    21,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-06",
@@ -387,7 +407,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-07",
@@ -405,7 +426,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-08",
@@ -425,7 +447,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-09",
@@ -443,7 +466,8 @@
    50,
    70
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-10",
@@ -462,7 +486,8 @@
    23,
    50
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MACH-11",
@@ -479,7 +504,8 @@
    50,
    60
   ],
-  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles"
+  "notes": "Reference: MACH Alliance, https://machalliance.org/ ; the rules are the factory's reading of the four principles",
+  "pack": "services"
  },
  {
   "id": "MSV-01",
@@ -497,7 +523,8 @@
    23,
    30
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-02",
@@ -516,7 +543,8 @@
    50,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-03",
@@ -535,7 +563,8 @@
    23,
    30
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-04",
@@ -554,7 +583,8 @@
    50,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-05",
@@ -571,7 +601,8 @@
    21,
    23
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-06",
@@ -591,7 +622,8 @@
    50,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-07",
@@ -608,7 +640,8 @@
    50,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-08",
@@ -627,7 +660,8 @@
    30,
    50
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-09",
@@ -646,7 +680,8 @@
    50,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-10",
@@ -664,7 +699,8 @@
    50,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "MSV-11",
@@ -682,7 +718,8 @@
    40,
    70
   ],
-  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns"
+  "notes": "Reference: J. Lewis and M. Fowler, \"Microservices\" (2014); S. Newman, \"Building Microservices\" (2nd ed., 2021); C. Richardson, microservices.io patterns",
+  "pack": "services"
  },
  {
   "id": "OWT-A01",
@@ -702,7 +739,8 @@
    30,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A02",
@@ -721,7 +759,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A03",
@@ -739,7 +778,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A04",
@@ -759,7 +799,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A05",
@@ -779,7 +820,8 @@
    30,
    50
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A06",
@@ -797,7 +839,8 @@
    20,
    30
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A07",
@@ -817,7 +860,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWT-A08",
@@ -838,7 +882,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A09",
@@ -858,7 +903,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWT-A10",
@@ -879,7 +925,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP Top 10:2025, https://top10.owasp.org/2025/ (CC BY 3.0). Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "OWA-API1",
@@ -898,7 +945,8 @@
    21,
    30
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API2",
@@ -915,7 +963,8 @@
    21,
    30
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API3",
@@ -933,7 +982,8 @@
    30,
    50
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API4",
@@ -952,7 +1002,8 @@
    21,
    30
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API5",
@@ -970,7 +1021,8 @@
    21,
    30
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API6",
@@ -988,7 +1040,8 @@
    20,
    30
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API7",
@@ -1007,7 +1060,8 @@
    30,
    50
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API8",
@@ -1026,7 +1080,8 @@
    50,
    70
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API9",
@@ -1044,7 +1099,8 @@
    21,
    30
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "OWA-API10",
@@ -1063,7 +1119,8 @@
    30,
    50
   ],
-  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's"
+  "notes": "Reference: OWASP API Security Top 10 2023, https://api-security.owasp.org/editions/2023/en/0x11-t10/ . Category ids and titles from OWASP; the rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "REUSE-01",
@@ -1080,7 +1137,8 @@
    50,
    70
   ],
-  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)"
+  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)",
+  "pack": "core"
  },
  {
   "id": "REUSE-02",
@@ -1097,7 +1155,8 @@
    50,
    70
   ],
-  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)"
+  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)",
+  "pack": "core"
  },
  {
   "id": "REUSE-03",
@@ -1116,7 +1175,8 @@
    50,
    70
   ],
-  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)"
+  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)",
+  "pack": "core"
  },
  {
   "id": "REUSE-04",
@@ -1136,7 +1196,8 @@
    50,
    70
   ],
-  "notes": "Overlaps the Belgif rules (BLG-) for HTTP details; this rule is about the choice of protocol."
+  "notes": "Overlaps the Belgif rules (BLG-) for HTTP details; this rule is about the choice of protocol.",
+  "pack": "core"
  },
  {
   "id": "REUSE-05",
@@ -1155,7 +1216,8 @@
    50,
    70
   ],
-  "notes": "Needs a reuse catalogue in the project. Without one, the rule applies to the build profile only."
+  "notes": "Needs a reuse catalogue in the project. Without one, the rule applies to the build profile only.",
+  "pack": "core"
  },
  {
   "id": "REUSE-06",
@@ -1173,7 +1235,8 @@
    50,
    70
   ],
-  "notes": "A pattern is used only for the problem it solves; a pattern without that problem is a finding too (see GOF rules when present)."
+  "notes": "A pattern is used only for the problem it solves; a pattern without that problem is a finding too (see GOF rules when present).",
+  "pack": "core"
  },
  {
   "id": "REUSE-07",
@@ -1190,7 +1253,8 @@
    50,
    70
   ],
-  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)"
+  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)",
+  "pack": "core"
  },
  {
   "id": "REUSE-08",
@@ -1208,7 +1272,8 @@
    50,
    70
   ],
-  "notes": "See OWT-A03 for the scan itself."
+  "notes": "See OWT-A03 for the scan itself.",
+  "pack": "core"
  },
  {
   "id": "REUSE-09",
@@ -1225,7 +1290,8 @@
    50,
    70
   ],
-  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)"
+  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)",
+  "pack": "core"
  },
  {
   "id": "REUSE-10",
@@ -1243,7 +1309,8 @@
    23,
    70
   ],
-  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)"
+  "notes": "Reference: the factory's own rules; background in ISO/IEC 25010:2023 (maintainability: reusability, modularity), T. Erl, SOA Principles of Service Design (2007, service reusability), and the EU Interoperability Framework (2017, recommendation on reuse)",
+  "pack": "core"
  },
  {
   "id": "NFR-01",
@@ -1260,7 +1327,8 @@
    20,
    30
   ],
-  "notes": "Security is covered by the OWT- and OWA- rules and the project's own rules; usability by NFR-10."
+  "notes": "Security is covered by the OWT- and OWA- rules and the project's own rules; usability by NFR-10.",
+  "pack": "core"
  },
  {
   "id": "NFR-02",
@@ -1278,7 +1346,8 @@
    30,
    40
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "NFR-03",
@@ -1295,7 +1364,8 @@
    40,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "NFR-04",
@@ -1315,7 +1385,8 @@
    50,
    70
   ],
-  "notes": "See OWA-API4 for the security side."
+  "notes": "See OWA-API4 for the security side.",
+  "pack": "core"
  },
  {
   "id": "NFR-05",
@@ -1333,7 +1404,8 @@
    50,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "NFR-06",
@@ -1352,7 +1424,8 @@
    50,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "NFR-07",
@@ -1371,7 +1444,8 @@
    50,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "NFR-08",
@@ -1388,7 +1462,8 @@
    50,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "NFR-09",
@@ -1406,7 +1481,8 @@
    50,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "NFR-10",
@@ -1424,7 +1500,8 @@
    60,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "NFR-11",
@@ -1441,7 +1518,8 @@
    50,
    70
   ],
-  "notes": "Overlaps MACH-07; this rule adds the configuration part."
+  "notes": "Overlaps MACH-07; this rule adds the configuration part.",
+  "pack": "services"
  },
  {
   "id": "NFR-12",
@@ -1460,7 +1538,8 @@
    50,
    70
   ],
-  "notes": "See MACH-06 for statelessness."
+  "notes": "See MACH-06 for statelessness.",
+  "pack": "services"
  },
  {
   "id": "NFR-13",
@@ -1478,7 +1557,8 @@
    40,
    70
   ],
-  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  "notes": "Reference: ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's",
+  "pack": "core"
  },
  {
   "id": "SOA-01",
@@ -1495,7 +1575,8 @@
    21,
    70
   ],
-  "notes": "Reference: T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's"
+  "notes": "Reference: T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "SOA-02",
@@ -1512,7 +1593,8 @@
    21,
    30
   ],
-  "notes": "See MACH-04: the UI is one consumer among others."
+  "notes": "See MACH-04: the UI is one consumer among others.",
+  "pack": "services"
  },
  {
   "id": "SOA-03",
@@ -1530,7 +1612,8 @@
    21,
    70
   ],
-  "notes": "Projects often fix the contact and licence fields in their own API rules; cite both."
+  "notes": "Projects often fix the contact and licence fields in their own API rules; cite both.",
+  "pack": "services"
  },
  {
   "id": "SOA-04",
@@ -1547,7 +1630,8 @@
    21,
    30
   ],
-  "notes": "Reference: T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's"
+  "notes": "Reference: T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's",
+  "pack": "services"
  },
  {
   "id": "SOA-05",
@@ -1566,7 +1650,8 @@
    50,
    70
   ],
-  "notes": "MSV-06 defines the behaviour per dependency; this rule is about which operations stay available."
+  "notes": "MSV-06 defines the behaviour per dependency; this rule is about which operations stay available.",
+  "pack": "services"
  },
  {
   "id": "SOA-06",
@@ -1584,7 +1669,8 @@
    21,
    70
   ],
-  "notes": "See MSV-11 for contract tests from the consumers' side."
+  "notes": "See MSV-11 for contract tests from the consumers' side.",
+  "pack": "services"
  },
  {
   "id": "SOA-07",
@@ -1602,7 +1688,8 @@
    23,
    30
   ],
-  "notes": "Erl's canonical schema, bounded by DDD bounded contexts (DDD-13 to DDD-15): one model per context, translation between contexts."
+  "notes": "Erl's canonical schema, bounded by DDD bounded contexts (DDD-13 to DDD-15): one model per context, translation between contexts.",
+  "pack": "services"
  },
  {
   "id": "SOA-08",
@@ -1620,7 +1707,8 @@
    21,
    30
   ],
-  "notes": "The targets themselves are NFR rules and Q decisions; this rule is about publishing them."
+  "notes": "The targets themselves are NFR rules and Q decisions; this rule is about publishing them.",
+  "pack": "services"
  },
  {
   "id": "SOA-09",
@@ -1637,7 +1725,8 @@
    21,
    70
   ],
-  "notes": "A pattern on the parameter that excludes the fixed word does not help in practice: most routers match on the path shape and ignore the pattern."
+  "notes": "A pattern on the parameter that excludes the fixed word does not help in practice: most routers match on the path shape and ignore the pattern.",
+  "pack": "services"
  },
  {
   "id": "BLG-api-scope",
@@ -1654,7 +1743,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-uri-format",
@@ -1671,7 +1761,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-api-matur",
@@ -1688,7 +1779,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-ctr-first",
@@ -1705,7 +1797,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-contra",
@@ -1722,7 +1815,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-yaml",
@@ -1739,7 +1833,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-doc",
@@ -1756,7 +1851,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-descr",
@@ -1773,7 +1869,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, OPTIONAL, REQUIRED, SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (MAY, OPTIONAL, REQUIRED, SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-tags",
@@ -1790,7 +1887,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-openapi-opid",
@@ -1807,7 +1905,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-opbody-req",
@@ -1824,7 +1923,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-sec-req",
@@ -1841,7 +1941,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-gen-header",
@@ -1858,7 +1959,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-doc-refdata",
@@ -1875,7 +1977,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-defaul",
@@ -1892,7 +1995,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-path-param",
@@ -1909,7 +2013,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-exampl",
@@ -1926,7 +2031,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-comp",
@@ -1943,7 +2049,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-reuse",
@@ -1960,7 +2067,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-comdef",
@@ -1977,7 +2085,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-types",
@@ -1994,7 +2103,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-addi-prop",
@@ -2011,7 +2121,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-prop-req",
@@ -2028,7 +2139,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-req-valid",
@@ -2045,7 +2157,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-rdonly",
@@ -2062,7 +2175,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-oas-enum",
@@ -2079,7 +2193,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-dec-type",
@@ -2096,7 +2211,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-sch-allof",
@@ -2113,7 +2229,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-sch-discr",
@@ -2130,7 +2247,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-sch-oneof",
@@ -2147,7 +2265,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-err-problem",
@@ -2164,7 +2283,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST, REQUIRED, SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST, REQUIRED, SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-prb-type",
@@ -2181,7 +2301,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-err-sanit",
@@ -2198,7 +2319,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-prb-defaul",
@@ -2215,7 +2337,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-async-cespec",
@@ -2233,7 +2356,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-async-ctxt",
@@ -2251,7 +2375,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST, OPTIONAL, REQUIRED, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST, OPTIONAL, REQUIRED, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-async-svctype",
@@ -2269,7 +2394,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-async-prbl",
@@ -2287,7 +2413,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-async-size",
@@ -2305,7 +2432,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-async-contract",
@@ -2323,7 +2451,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-async-generic",
@@ -2341,7 +2470,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST NOT, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST NOT, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-async-order",
@@ -2359,7 +2489,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-hlth-res",
@@ -2376,7 +2507,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-meth-http",
@@ -2393,7 +2525,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-stat-codes",
@@ -2410,7 +2543,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-cnt-negot",
@@ -2427,7 +2561,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-int-conlang",
@@ -2444,7 +2579,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-int-negot",
@@ -2461,7 +2597,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-multi-lang",
@@ -2478,7 +2615,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-rep-struct",
@@ -2495,7 +2633,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-evo-object",
@@ -2512,7 +2651,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-jsn-naming",
@@ -2529,7 +2669,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-jsn-null",
@@ -2546,7 +2687,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-hyp-links",
@@ -2563,7 +2705,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, RECOMMENDED, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, RECOMMENDED, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-prf-embed",
@@ -2580,7 +2723,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-prf-cach",
@@ -2597,7 +2741,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-prf-lstmod",
@@ -2614,7 +2759,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-hdr-case",
@@ -2631,7 +2777,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-cst-header",
@@ -2648,7 +2795,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-col-name",
@@ -2665,7 +2813,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-col-get",
@@ -2682,7 +2831,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-col-repres",
@@ -2699,7 +2849,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-col-embed",
@@ -2716,7 +2867,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-col-sort",
@@ -2733,7 +2885,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-col-filter",
@@ -2750,7 +2903,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-col-paging",
@@ -2767,7 +2921,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-ctl-res",
@@ -2784,7 +2939,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-ctl-reific",
@@ -2801,7 +2957,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-child-ent",
@@ -2818,7 +2975,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-id-choice",
@@ -2835,7 +2993,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-id-design",
@@ -2852,7 +3011,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-cod-design",
@@ -2869,7 +3029,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-id-numer",
@@ -2886,7 +3047,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (RECOMMENDED, SHOULD); the level is the first."
+  "notes": " Contains several keywords (RECOMMENDED, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-id-name",
@@ -2903,7 +3065,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-res-repres",
@@ -2920,7 +3083,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-doc-patch",
@@ -2937,7 +3101,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-lng-task",
@@ -2954,7 +3119,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-uri-notat",
@@ -2971,7 +3137,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST NOT, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST NOT, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-uri-extens",
@@ -2988,7 +3155,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-qry-filter",
@@ -3005,7 +3173,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-qry-multi",
@@ -3022,7 +3191,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-sens-dat",
@@ -3039,7 +3209,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-trc-header",
@@ -3056,7 +3227,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, MUST, SHOULD, SHOULD NOT); the level is the first."
+  "notes": " Contains several keywords (MAY, MUST, SHOULD, SHOULD NOT); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-trace-w3c",
@@ -3073,7 +3245,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, RECOMMENDED); the level is the first."
+  "notes": " Contains several keywords (MAY, RECOMMENDED); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-api-evol",
@@ -3090,7 +3263,8 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  },
  {
   "id": "BLG-evo-compat",
@@ -3107,7 +3281,8 @@
    21,
    50
   ],
-  "notes": ""
+  "notes": "",
+  "pack": "services"
  },
  {
   "id": "BLG-evo-deprec",
@@ -3124,7 +3299,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MAY, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MAY, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-api-version",
@@ -3141,7 +3317,8 @@
    21,
    50
   ],
-  "notes": " Contains several keywords (MUST, SHOULD); the level is the first."
+  "notes": " Contains several keywords (MUST, SHOULD); the level is the first.",
+  "pack": "services"
  },
  {
   "id": "BLG-ver-del",
@@ -3158,6 +3335,7 @@
    21,
    50
   ],
-  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed."
+  "notes": "No RFC 2119 keyword in the rule text; SHOULD assumed.",
+  "pack": "services"
  }
 ]

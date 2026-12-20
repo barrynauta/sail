@@ -7,7 +7,7 @@ description: Run a new process or component through the seven steps of the softw
 
 Takes a new process from dictated requirements to a built, tested and documented component, one life-cycle step at a time. People decide in every step; AI drafts, checks and reviews. Steps 1 to 4 are written here. Steps 5 to 7 are run by SAIL (this repository's `pipeline/`); this skill hands over to it and does not re-implement it.
 
-`{SKILL}` below is this folder. `{ENGINE}` is the spec-factory repository (two levels up). `{PROCESS}` is the folder of one process. `{STANDARDS}` is the approved baseline (`standards:` in `lifecycle.yaml`, default `{PROCESS}/STANDARDS.md`). `{FACTORY}` is a factory project folder (see the engine README, "Engine and project").
+`{SKILL}` below is this folder. `{ENGINE}` is the spec-factory repository (two levels up). `{PROCESS}` is the folder of one process. `{STANDARDS}` is the approved baseline (`standards:` in `lifecycle.yaml`, default `{PROCESS}/STANDARDS.md`). `{RULES}` is `{PROCESS}/RULES.md`, the process's guideline rules (see step 4 of the set-up). `{FACTORY}` is a factory project folder (see the engine README, "Engine and project").
 
 ## When to use
 
@@ -22,7 +22,8 @@ Not for: a quick code change, a single review of one file, or running a factory 
 1. Make `{PROCESS}` with the step folders `01-requirements`, `02-architecture`, `03-stories`, `04-ux-ui`, `05-code`, `06-testing`, `07-documentation`, `validation`.
 2. Copy from `{SKILL}/templates/`: `lifecycle.yaml` (set the id prefixes), `README-step.md` as `README.md`, `JOURNAL.md`, `DECISIONS.md`. Clear the examples.
 3. Point to the approved baseline: copy `STANDARDS.md` and fill it in, or set `standards:` in `lifecycle.yaml` to the programme's list. Make an `adr/` folder for the ADRs (template `ADR.md`). See "The approved baseline" below.
-4. Name the approver of each step in README.md by role. Write the first journal entry: purpose, scope, inputs allowed.
+4. Choose the rules: the `rules` section of `lifecycle.yaml` names the engine rule packs the process takes (`core` for any solution, `services` for service-based ones; `{ENGINE}/guidelines/packs.yaml`), single engine rules it leaves out, each with a reason, and its own rules files. Run `scripts/rules.py {PROCESS}`: it writes `RULES.md`, and run it again after every change. Writers and reviewers apply and cite only the rules in `RULES.md`; a rule that is not there is never a finding. A process that chooses nothing gets every engine rule, as before.
+5. Name the approver of each step in README.md by role. Write the first journal entry: purpose, scope, inputs allowed.
 
 Inputs are limited to what people dictate, approved earlier steps, the approved baseline (STANDARDS.md and its ADRs), the programme's public architecture and component notes. Never correspondence, meeting notes or contract material.
 

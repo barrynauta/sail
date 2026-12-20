@@ -339,7 +339,9 @@ The libraries, their versions and the repository layout are part of the specific
 
 ## Engine rules
 
-Next to each project's own guidelines, every project gets the engine rules ([`guidelines/rules.md`](./guidelines/rules.md), 178 rules, built by [`guidelines/build_rules.py`](./guidelines/build_rules.py)):
+Next to its own guidelines, each project takes the engine rules it chooses ([`guidelines/rules.md`](./guidelines/rules.md), 178 rules, built by [`guidelines/build_rules.py`](./guidelines/build_rules.py)).
+
+**Rule packs (20 Dec 2026).** The engine rules assumed that every solution is a set of services: a native app was checked against health endpoints, containers and the Belgif REST guide. Each engine rule now belongs to one pack ([`guidelines/packs.yaml`](./guidelines/packs.yaml)): `core` (42 rules: DDD, OWASP Top 10, reuse, measurable NFRs) for any kind of solution, `services` (136 rules: MACH, microservices, OWASP API Security, SOA, Belgif, and the NFR and OWASP rules that only a running service can meet) for service-based ones. A factory project names its packs in `project.yaml` (`rule_packs: [core]`) and may leave out single engine rules with a reason (`rules_excluded: {NFR-09: "..."}`); a spec-lifecycle process does the same in the `rules` section of `lifecycle.yaml`, and `skills/spec-lifecycle/scripts/rules.py` writes its `RULES.md`, the only rules its writers and reviewers read. The project's own rules are never filtered. A project that chooses nothing takes every pack, so Simpl-Open sees no change. `load_rules()` applies the choice, so the build input, the checks and the verification only hold the chosen rules; a step brief that names a rule the project did not take finds nothing to check. Unknown packs, unknown rule ids and exclusions without a reason stop the run.
 
 | Prefix | What | Source |
 |---|---|---|

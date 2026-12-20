@@ -59,16 +59,35 @@ def engine_ref(script):
     return f"`spec-factory/pipeline/{script}` (engine {engine_commit()})"
 
 
+# Rule packs (20 Dec 2026): project.yaml `rule_packs` names the packs of engine rules the project takes
+# (guidelines/packs.yaml: core, services); without it every pack, as before. `rules_excluded` drops single
+# engine rules, each with a reason ({id: reason}). The project's own rules are never filtered.
+RULE_PACKS = CFG.get("rule_packs")
+RULES_EXCLUDED = CFG.get("rules_excluded") or {}
+
+
 def load_rules():
-    """The engine rules (guidelines/rules.json in the engine) plus the project's own rules
-    (guidelines/rules.json in the project, from step 11). A project rule with the same id wins."""
+    """The engine rules of the project's packs (guidelines/rules.json in the engine, minus rules_excluded)
+    plus the project's own rules (guidelines/rules.json in the project, from step 11). A project rule
+    with the same id wins."""
     import json
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "guidelines"))
+    import rule_packs
     rules = {}
-    for origin, f in (("engine", ENGINE / "guidelines/rules.json"), ("project", ROOT / "guidelines/rules.json")):
-        if f.exists():
-            for r in json.loads(f.read_text(encoding="utf-8")):
-                r["origin"] = origin
-                rules[r["id"]] = r
+    f = ENGINE / "guidelines/rules.json"
+    if f.exists():
+        packs_file = ENGINE / "guidelines/packs.yaml"
+        cfg = rule_packs.load_packs(packs_file) if packs_file.exists() else rule_packs.load_packs()
+        kept, _ = rule_packs.select(json.loads(f.read_text(encoding="utf-8")), RULE_PACKS, RULES_EXCLUDED, cfg)
+        for r in kept:
+            r["origin"] = "engine"
+            rules[r["id"]] = r
+    f = ROOT / "guidelines/rules.json"
+    if f.exists():
+        for r in json.loads(f.read_text(encoding="utf-8")):
+            r["origin"] = "project"
+            rules[r["id"]] = r
     # Extended rules (19 Dec 2026): guidelines/rules-extended-*.json in the project, a dated addition next to the
     # frozen copy of step 11, for what the guidelines leave open and every component decided again (API-X01, the
     # order of checks, was decided four times in two ways). Only rules with status approved count; an extended rule

@@ -9,7 +9,7 @@ You are the architect's drafting hand for a new process. Write the architecture 
 - `{PROCESS}/01-requirements/`: the approved requirements and process steps, with their answered questions. They are the only source of what the process must do.
 - `{PROCESS}/lifecycle.yaml`: the id prefixes.
 - `{SKILL}/templates/02-architecture.md`, `{SKILL}/templates/openapi-skeleton.yaml`, `{SKILL}/templates/QUESTIONS.md`: the formats.
-- `{GUIDELINES}/rules.md` (or `rules.json`): the programme's API and architecture guideline rules, with ids, and the engine rules (`{ENGINE}/guidelines/rules.md`); cite the ids you apply.
+- `{RULES}` (the process's `RULES.md`): the only guideline rules of this process, the engine rules it chose and its own, with ids; cite the ids you apply. A rule that is not there does not apply.
 - `{GUIDELINES}/reuse-catalogue.yaml`: what the programme already offers per capability. Reuse before you add.
 - `{ARCH}`: the programme's public architecture description (capabilities, components, patterns). Use it to place the process in the existing landscape.
 - `{STYLE}`: an OpenAPI of an existing component of the same programme, decided and tested; follow its conventions (error format, status codes, naming, versioning).
