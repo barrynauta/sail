@@ -60,14 +60,31 @@ def engine_ref(script):
 
 
 # Rule packs (20 Dec 2026): project.yaml `rule_packs` names the packs of engine rules the project takes
-# (guidelines/packs.yaml: core, services); without it every pack, as before. `rules_excluded` drops single
+# (guidelines/packs.yaml: core, services); without it the packs of the project's SAT. `rules_excluded` drops single
 # engine rules, each with a reason ({id: reason}). The project's own rules are never filtered.
 RULE_PACKS = CFG.get("rule_packs")
 RULES_EXCLUDED = CFG.get("rules_excluded") or {}
 
+# Solution architecture template (20 Dec 2026): project.yaml `sat` (for example dsc) and `channels`
+# (for example [web]). Every project must name one; the SAT gives the defaults, such as the rule packs.
+# Design: docs/solution-architecture-templates.md; the SATs: sats/.
+SAT_ID = CFG.get("sat")
+SAT_CHANNELS = CFG.get("channels")
+
+
+def sat():
+    """The project's SAT, resolved with its channels. Stops with a message when project.yaml names none."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "sats"))
+    import sat as sats
+    try:
+        return sats.resolve(SAT_ID, SAT_CHANNELS, where=str(ROOT / "project.yaml"))
+    except ValueError as e:
+        raise SystemExit(str(e))
+
 
 def load_rules():
-    """The engine rules of the project's packs (guidelines/rules.json in the engine, minus rules_excluded)
+    """The engine rules of the project's packs (its SAT's, unless rule_packs is set; minus rules_excluded)
     plus the project's own rules (guidelines/rules.json in the project, from step 11). A project rule
     with the same id wins."""
     import json
@@ -79,7 +96,8 @@ def load_rules():
     if f.exists():
         packs_file = ENGINE / "guidelines/packs.yaml"
         cfg = rule_packs.load_packs(packs_file) if packs_file.exists() else rule_packs.load_packs()
-        kept, _ = rule_packs.select(json.loads(f.read_text(encoding="utf-8")), RULE_PACKS, RULES_EXCLUDED, cfg)
+        packs = RULE_PACKS if RULE_PACKS is not None else sat()["rule_packs"]
+        kept, _ = rule_packs.select(json.loads(f.read_text(encoding="utf-8")), packs, RULES_EXCLUDED, cfg)
         for r in kept:
             r["origin"] = "engine"
             rules[r["id"]] = r

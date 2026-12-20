@@ -2,7 +2,7 @@
 
 The engine rules (rules.json, built by build_rules.py) are grouped in packs (packs.yaml): `core` for any
 kind of solution, `services` for service-based ones. A project chooses its packs and may exclude single
-engine rules with a reason. Without a choice a project takes every pack, so existing projects see no change.
+engine rules with a reason. Without a choice a project takes the packs of its SAT (sats/).
 
 Used by pipeline/project.py (factory projects, project.yaml) and by the spec-lifecycle skill
 (skills/spec-lifecycle/scripts/rules.py, lifecycle.yaml). Python 3 with PyYAML.

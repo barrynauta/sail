@@ -1,6 +1,6 @@
 # Rule packs: which engine rules a project takes (20 Dec 2026).
 # A project names its packs (project.yaml `rule_packs`, lifecycle.yaml `rules.packs`); without a list it takes
-# every pack, as before. Each engine rule belongs to exactly one pack: by its prefix, unless `rules` below
+# the packs of its SAT (sats/). Each engine rule belongs to exactly one pack: by its prefix, unless `rules` below
 # moves it. A project adds its own rules (step 11, or its own rules file) and can exclude single engine
 # rules, each with a reason. So the rules a project is checked against are always its own choice.
 

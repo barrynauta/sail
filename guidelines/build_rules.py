@@ -108,7 +108,7 @@ def main():
           "[`build_rules.py`](./build_rules.py); do not edit by hand. The writing of the MACH-, MSV-, OWT-, OWA-, REUSE-, NFR- and SOA- rules is the "
           "factory's own, framed so it can be checked on a specification or a build.", "",
           "Each rule belongs to one pack ([`packs.yaml`](./packs.yaml)). A project chooses its packs and may exclude single rules "
-          "with a reason; without a choice it takes every pack. So a project is checked only against the rules it chose.", "",
+          "with a reason; without a choice it takes the packs of its SAT (sats/). So a project is checked only against the rules it chose.", "",
           "| Pack | Rules | What |", "|---|---|---|"]
     md += [f"| {name} | {sum(r['pack'] == name for r in rules)} | {p['title']}: {p['what']} |" for name, p in packs["packs"].items()]
     md += [""]

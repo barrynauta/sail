@@ -55,7 +55,32 @@ def test_load_rules_follows_project_yaml_and_never_filters_project_rules(tmp_pat
     (root / "guidelines/rules.json").write_text(json.dumps([{"id": "APP-01", "rule": "own"}]))
     monkeypatch.setattr(project, "ENGINE", eng)
     monkeypatch.setattr(project, "ROOT", root)
+    monkeypatch.setattr(project, "SAT_ID", "dsc")
     monkeypatch.setattr(project, "RULE_PACKS", None)
     assert set(project.load_rules()) == {"BLG-x", "DDD-01", "NFR-11", "APP-01"}
     monkeypatch.setattr(project, "RULE_PACKS", ["core"])
     assert set(project.load_rules()) == {"DDD-01", "APP-01"}
+
+
+def test_a_project_without_a_sat_stops_with_a_message(tmp_path, monkeypatch):
+    (tmp_path / "engine/guidelines").mkdir(parents=True)
+    (tmp_path / "engine/guidelines/rules.json").write_text(json.dumps([{"id": "DDD-01", "rule": "term"}]))
+    monkeypatch.setattr(project, "ENGINE", tmp_path / "engine")
+    monkeypatch.setattr(project, "ROOT", tmp_path)
+    monkeypatch.setattr(project, "SAT_ID", None)
+    monkeypatch.setattr(project, "RULE_PACKS", None)
+    with pytest.raises(SystemExit, match="names no SAT"):
+        project.load_rules()
+
+
+def test_the_sat_gives_the_rule_packs_and_checks_its_channels(monkeypatch):
+    monkeypatch.setattr(project, "SAT_ID", "dsc")
+    monkeypatch.setattr(project, "SAT_CHANNELS", None)
+    s = project.sat()
+    assert s["rule_packs"] == ["core", "services"] and s["channels"] == ["web"]
+    monkeypatch.setattr(project, "SAT_CHANNELS", ["macos"])
+    with pytest.raises(SystemExit, match="not part of SAT dsc"):
+        project.sat()
+    monkeypatch.setattr(project, "SAT_ID", "nope")
+    with pytest.raises(SystemExit, match="unknown SAT"):
+        project.sat()
