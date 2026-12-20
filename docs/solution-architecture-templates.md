@@ -1,6 +1,6 @@
 # Solution architecture templates (SATs) in SAIL
 
-Status: **proposed**, 20 Dec 2026; structure, default and split decided the same day (see the end); names still open. Approver: Barry (architect). Follows the rule packs of the same day (`guidelines/packs.yaml`), which are the first, smallest part of this design.
+Status: **proposed**, 20 Dec 2026; structure, default and split decided the same day (see the end); names decided the same day. Approver: Barry (architect). Follows the rule packs of the same day (`guidelines/packs.yaml`), which are the first, smallest part of this design.
 
 ## Problem
 
@@ -24,19 +24,19 @@ This is the EIRA way of working applied to SAIL: the type of solution decides wh
 
 The UX and the UI tests differ more between channels than the architecture does (Simpl's web screens against a Mac menu bar app), and one solution can have several channels (Focus: the Mac app and a CLI on the same core). So a SAT has two levels:
 
-- **Solution type** (`services`, `local-app`): steps 1 to 3, the architecture rules, the build, the checks.
+- **Solution type** (Data Space Component SAT `dsc`, Personal App SAT `pna`): steps 1 to 3, the architecture rules, the build, the checks.
 - **UI channels** (`web`, `macos`, `cli`, later `ios`, `widget`): step 4, the UI criteria of step 3, the UI tests of step 60, the UX lens.
 
 A project names one solution type and one or more channels:
 
 | Project | Solution type | Channels |
 |---|---|---|
-| Simpl-Open components, DOME Bridge | services | web |
-| Focus app v2 | local-app | macos, cli |
+| Simpl-Open components, DOME Bridge | Data Space Component SAT (`dsc`) | web |
+| Focus app v2 | Personal App SAT (`pna`) | macos, cli |
 
 ## What a SAT holds, per step
 
-| Step | `services` + `web` (Simpl) | `local-app` + `macos`, `cli` (Focus) |
+| Step | Data Space Component SAT (`dsc`) + `web` (Simpl) | Personal App SAT (`pna`) + `macos`, `cli` (Focus) |
 |---|---|---|
 | 1 Requirements | business processes (BP), actors as roles | user flows (FLOW), one user |
 | 2 Architecture | rule packs `core` + `services`; OpenAPI per interface, BP overview and detailed views; inputs: style OpenAPI, reuse catalogue, programme architecture | rule pack `core` + native-app rules; interfaces as a Swift protocol, CLI commands with JSON output and a file format grammar; inputs: interface style, landscape of local tools that share the data, reuse catalogue of frameworks |
@@ -54,8 +54,8 @@ A project names one solution type and one or more channels:
 ```
 sats/
   solution-types/
-    services/sat.yaml        # rule packs, step templates, lenses, factory steps and test kinds
-    local-app/sat.yaml
+    dsc/sat.yaml             # Data Space Component SAT: rule packs, step templates, lenses, factory steps and test kinds
+    pna/sat.yaml             # Personal App SAT
   channels/
     web/channel.yaml         # step 4 brief and templates, UI criteria checks, UI test kind
     macos/channel.yaml
@@ -64,14 +64,14 @@ sats/
 
 - `sat.yaml` names, per step: the writer brief and templates, the required inputs, the rule packs, the id prefixes (BP or FLOW), the lenses, and per factory step whether it runs and with which brief.
 - A step that is the same for every SAT keeps its one brief; a SAT only names what differs. The briefs in `skills/spec-lifecycle/agents/` and `pipeline/` stay the shared base; SAT-specific briefs live next to their `sat.yaml`.
-- `lifecycle.yaml` and `project.yaml` must name `solution_type` and `channels`; without them a run stops and says so. Everything a SAT sets can still be overridden per project (as the rules section does now), and each override is visible in the resolved settings.
+- `lifecycle.yaml` and `project.yaml` must name `sat` (`dsc`, `pna`) and `channels`; without them a run stops and says so. Everything a SAT sets can still be overridden per project (as the rules section does now), and each override is visible in the resolved settings.
 - A script resolves the SAT into the process folder (as `rules.py` does for the rules): `RULES.md`, and a `SAT.md` that lists the briefs, templates, lenses and factory steps that apply, so writers, reviewers and the factory read one resolved file.
 
 ## Steps to build it
 
 1. Rule packs (done, branch `feat/project-rule-packs`).
-2. `services` + `web` from what SAIL has today, with no change in behaviour: Simpl-Open must give the same results.
-3. `local-app` + `macos` + `cli` for Focus app v2: FLOW in step 1, the step 2 template for protocols, CLI and file formats, the step 4 briefs per channel, the native-app rules. E2 to E5 become settings of this SAT.
+2. The Data Space Component SAT (`dsc`) + `web` from what SAIL has today, with no change in behaviour: Simpl-Open must give the same results.
+3. The Personal App SAT (`pna`) + `macos` + `cli` for Focus app v2: FLOW in step 1, the step 2 template for protocols, CLI and file formats, the step 4 briefs per channel, the native-app rules. E2 to E5 become settings of this SAT.
 4. Later channels as needed: `ios`, `widget` (a Claude artifact widget, for which the iphone-widget-builder skill already sets the rules).
 
 NFRs are part of the solution type: each type names the quality attributes that must have a measurable target (the engine's NFR-01 asks for performance, reliability, capacity and maintainability, but what they mean differs per type) and gives defaults a project can change. A channel adds its own (web: WCAG 2.1 AA and page load; macos: VoiceOver, Dynamic Type, HIG; cli: exit codes and machine-readable output).
@@ -81,6 +81,6 @@ NFRs are part of the solution type: each type names the quality attributes that 
 | # | Question | Decision (Barry, 20 Dec 2026) |
 |---|---|---|
 | 1 | Two levels (solution type and channels), or one SAT per combination? | Two levels |
-| 2 | Names of the solution types and channels | open |
+| 2 | Names of the solution types and channels | EIRA style: **Data Space Component SAT** (id `dsc`, Simpl-Open, DOME Bridge) and **Personal App SAT** (id `pna`, Focus app v2 and Barry's other personal apps); channels `web`, `macos`, `cli` |
 | 3 | A default SAT when a project names none, or every project must name one? | Every project must name one; Simpl-Open's projects get theirs in the same pull request |
 | 4 | One pull request or two? | Two: the Simpl SAT first with a regression run, then the native one |
