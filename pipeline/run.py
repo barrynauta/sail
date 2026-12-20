@@ -42,7 +42,7 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
   design       agent 70c (independent design review), saved as report/design-review.md
   report       agent 70b (final report), saved as report/REPORT.md
   export       copy the run into <component>/runs/<run>: no .env, keys, virtualenvs, node_modules or
-               build output; home paths replaced by ~; stops if a secret scanner (gitleaks) finds anything
+               build output; home paths replaced by ~, tokens of the local test realm by [REDACTED:jwt]; stops if a secret scanner (gitleaks) finds anything
 
 AI risk: before any step, also with --from or --only, the run checks the governance ai_risk declaration
 (pipeline/ai_risk.py, guidelines/ai-risk.yaml, provisional) and stops when it does not pass; RUN.json
@@ -118,6 +118,7 @@ import sonar_scan  # noqa: E402
 import effort  # noqa: E402
 import failure_groups  # noqa: E402
 import replaced_refs  # noqa: E402
+import local_jwts  # noqa: E402
 import interfaces  # noqa: E402
 import runlog  # noqa: E402
 import outbound_check  # noqa: E402
@@ -1130,14 +1131,21 @@ class Run:
                 shutil.copytree(src, dest / name, ignore=skip)
         shutil.copy(self.dir / "RUN.json", dest / "RUN.json")
         home = str(Path.home())
+        tokens = 0
         for f in dest.rglob("*"):
             if f.is_file() and f.stat().st_size < 20_000_000:
                 try:
                     t = f.read_text(encoding="utf-8")
                 except (UnicodeDecodeError, OSError):
                     continue
-                if home in t:
-                    f.write_text(t.replace(home, "~"), encoding="utf-8")
+                # Bearer tokens of the local test realm (CM run 8, 20 Dec 2026: 13 in safe-chain-write_code.log,
+                # which the allowlist hid from gitleaks). Tokens of any other issuer stay and stop the export.
+                new, n = local_jwts.redact(t.replace(home, "~"))
+                tokens += n
+                if new != t:
+                    f.write_text(new, encoding="utf-8")
+        if tokens:
+            print(f"  {tokens} tokens of the local test stack replaced by [REDACTED:jwt]")
         leaks = [str(f) for f in dest.rglob("*") if f.name.startswith(".env") or f.suffix in (".pem", ".key")]
         gl = shutil.which("gitleaks")
         if gl:
