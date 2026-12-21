@@ -13,6 +13,8 @@ operations. It flags:
 Links written with section ids ("BP02C#BP02C.01 Create a new schema", "BP02B#2B.1 - ...")
 are mapped to the inventory ids (BP02C.01, BP2B.1) first.
 
+The checks and their codes are listed in skills/business-process/validate.md (the business-process skill).
+
 Writes <component>/validation/bp-checks.json and bp-checks.md.
 
 Run: ./factory check_bp <component>

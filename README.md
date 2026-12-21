@@ -103,7 +103,7 @@ Each step has a fixed input, a fixed output and, where needed, a gate. Two digit
 | 13 | Retro-documentation: the upstream code read back into stories by a local model (13a, code only), then compared with the stories per story (13b): conflicts, code-only, story-only; pointers for 20b, not in the gate | [`13-retro-docs.md`](./pipeline/13-retro-docs.md), [`retro_docs.py`](./pipeline/retro_docs.py) |
 | 20 | Validate the acceptance criteria: structure and wording (20a); completeness, testability, ambiguity, consistency, correctness, scope and cross-cutting questions (20b) | [`20-validate-acs.md`](./pipeline/20-validate-acs.md), [`check_acs.py`](./pipeline/check_acs.py), checks in the [`stories`](./skills/stories/SKILL.md) skill |
 | 21 | Validate the API definitions against the API rules, and the coverage between operations and stories | [`21-validate-api.md`](./pipeline/21-validate-api.md), [`check_api.py`](./pipeline/check_api.py) |
-| 22 | Validate the business process: coverage between process, criteria and operations (22a); order against the decided states, hand-overs between parties, failure paths (22b) | [`22-validate-bp.md`](./pipeline/22-validate-bp.md), [`check_bp.py`](./pipeline/check_bp.py) |
+| 22 | Validate the business process: coverage between process, criteria and operations (22a); order against the decided states, hand-overs between parties, failure paths (22b) | [`22-validate-bp.md`](./pipeline/22-validate-bp.md), [`check_bp.py`](./pipeline/check_bp.py), checks in the [`business-process`](./skills/business-process/SKILL.md) skill |
 | 23 | Validate the domain language: API against data model against stories, by the DDD, MACH and microservices rules; draft glossary | [`23-validate-domain.md`](./pipeline/23-validate-domain.md), [`check_domain.py`](./pipeline/check_domain.py) |
 | 29 | Spec feedback report for the spec owners | [`29-spec-feedback.md`](./pipeline/29-spec-feedback.md), [`build_feedback.py`](./pipeline/build_feedback.py) |
 | 30 | Decisions for what 20 to 23 leave open, the gate, and a comparison with an earlier run | [`30-decisions.md`](./pipeline/30-decisions.md), [`check_gate.py`](./pipeline/check_gate.py) |
@@ -267,6 +267,10 @@ To install, copy or symlink the folder into Claude Code's skills: `ln -s <path>/
 ### Checking stories and criteria: the stories skill
 
 [`skills/stories/`](./skills/stories/SKILL.md) holds the checks for user stories and acceptance criteria: the mechanical ones (AC-S, AC-W), the judgement ones (AC-C), the severities, the finding format and the rules. Step 20 reads them from there, and a person can use the same skill by hand on one story or a set, so there is one copy. Each role is its own file and sees only its own part: `validate.md` now, `complete.md` (drafting missing criteria) planned, always validated in a fresh context. Inside a run, the brief names the file and the agent reads it; run agents get no skills of their own. For use by hand, install it like the skill above: `ln -s <path>/spec-factory/skills/stories ~/.claude/skills/stories`.
+
+### Checking a business process: the business-process skill
+
+[`skills/business-process/`](./skills/business-process/SKILL.md) holds the checks for a textual business process: the coverage ones (BP-01 to BP-04), the flow checks (order against the decided states, parties and hand-overs, failure paths, abuse), the severities, the finding format and the rules. Step 22 reads them from there, and a person can use the same skill by hand on one process, the same pattern as the stories skill. For use by hand: `ln -s <path>/spec-factory/skills/business-process ~/.claude/skills/business-process`.
 
 ## Running it beyond an experiment
 
