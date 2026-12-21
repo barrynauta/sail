@@ -117,6 +117,7 @@ import routing  # noqa: E402
 import code_scan  # noqa: E402
 import sonar_scan  # noqa: E402
 import effort  # noqa: E402
+import skills_pin  # noqa: E402
 import failure_groups  # noqa: E402
 import replaced_refs  # noqa: E402
 import local_jwts  # noqa: E402
@@ -662,6 +663,8 @@ class Run:
         project.yaml. Caches are left out."""
         out = {}
         bases = [(ENGINE / d, f"engine/{d}") for d in ENGINE_SEALED] + [(ROOT / "guidelines", "project/guidelines")]
+        # Skills pinned from other repositories (project.yaml skills, skills_pin.py, 21 Dec 2026): sealed like the engine's.
+        bases += skills_pin.seal_bases(ROOT)
         for base, label in bases:
             if not base.is_dir():
                 continue
@@ -1355,6 +1358,13 @@ def main():
         r.seal("reseal by a person", reason=a.reseal)
     if pauses:
         print(f"  pause points: after {', '.join(pauses)}")
+    if not a.dry_run:
+        # A pinned skill is fetched and checked against its pin before the seal is taken; a changed copy stops here.
+        try:
+            for n, d in skills_pin.ensure_all().items():
+                print(f"  pinned skill {n}: {d.relative_to(ROOT)}")
+        except skills_pin.PinError as e:
+            sys.exit(f"pinned skills: {e}")
     r.seal_engine()
     for s in steps:
         if s == "prepare" and r.dir.exists() and not a.dry_run:
