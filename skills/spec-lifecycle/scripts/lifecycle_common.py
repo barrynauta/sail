@@ -229,7 +229,7 @@ def story_files(cfg):
     for p in walk(folder(cfg, "stories"), cfg, {".md"}):
         m = rx.match(p.name)
         if m:
-            out.append((f"{prefix}-{int(m.group(1))}", p))
+            out.append((f"{prefix}-{m.group(1)}", p))  # keep the digits as written (US-01 stays US-01)
     return sorted(out, key=lambda kp: int(kp[0].rsplit("-", 1)[1]))
 
 
