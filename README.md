@@ -172,9 +172,20 @@ Everything else goes on the known-issues list, which every run gets, and never d
 - **Good enough is not done.** Good enough is the bar for a run. Done is what the project's Definition of Done says (next section); the report maps every run to it.
 - **For a replacement, compare with upstream too:** the same tests on both. Onboarding run 6 passes 431 of 436 API scenarios, upstream 3.0.4 passes 217.
 
+## Design principles are an input (21 December 2026)
+
+Patterns say how to solve a recurring problem; principles say how much to build. Since 21 December 2026 the design principles are an input of SAIL in the inner ring, next to the patterns, the guidelines and the Definition of Done (engine rules PRIN-01 to PRIN-06, in the core pack, so every SAT takes them):
+
+- **Keep it simple (PRIN-01, PRIN-03).** The simplest design that meets the criteria, decisions and rules; an abstraction only with a second real use or a decision behind it.
+- **Build only what is asked (PRIN-02).** Every public type, command, setting and file format traces to a story, criterion, decision or rule (YAGNI).
+- **Configure what varies (PRIN-05, PRIN-06).** A value the specifications say varies lives in configuration with a working default (configuration over code, convention over configuration).
+- **Measured (PRIN-04).** `pipeline/check_size.py` reports own source lines per criterion in scope, compared across runs; above a project's target it is a finding. Quadrant run 1 is the first baseline (19.3 lines per criterion).
+
+The code writer (step 50) builds by them and the design review (step 70c) checks them. A project can exclude a single rule with a reason, like any engine rule.
+
 ## The Definition of Done is an input (21 December 2026)
 
-A programme already has a Definition of Done, and a build is only done when it meets it. Since 21 December 2026 it is an input of SAIL, in the inner ring of the life cycle next to the guidelines, patterns and standards (engine rules DOD-01 to DOD-03 in the `core` pack, after a PSO review of the SAIL deck):
+A programme already has a Definition of Done, and a build is only done when it meets it. Since 21 December 2026 it is an input of SAIL, in the inner ring of the life cycle next to the guidelines, patterns, design principles and standards (engine rules DOD-01 to DOD-03 in the `core` pack, after a PSO review of the SAIL deck):
 
 - **Stated per project.** `dod` in project.yaml or lifecycle.yaml: one item per line, each with how it is verified: `all_criteria`, one of the acceptance checks (regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces), `person` with `who`, or `none` (not checked by SAIL yet). Without a project list, the default list of the project's SAT applies (`dod` in `sats/<id>/sat.yaml`); SAT.md shows the list that applies.
 - **Mapped every run.** `pipeline/acceptance.py` adds a Definition of Done table to `report/acceptance.md` (and `dod` to `acceptance.json`): met, not met, not measured, to confirm by a person, or not checked. The table never changes the verdict, so the bar of the cycle stays frozen; it shows the distance between good enough and done.
@@ -204,7 +215,7 @@ The idea of several workflows behind one confirmed entry point comes from the AI
 
 ![The software life cycle as seven numbered steps around the spec, inside a ring of guidelines and a ring of governance](./docs/lifecycle.svg)
 
-The factory is one way to work on the spec in the centre of the software life cycle. Steps 1 to 4 are its input, steps 5 and 6 its output, and what a run learns goes back into the spec as decisions. The inner ring holds the approved baseline every step follows: guidelines (API, coding, data modelling with the conceptual data model, CDM), patterns, standards, methods and policies, and the Definition of Done every result is checked against, kept as one list and changed only through an architecture decision record (ADR); the `spec-lifecycle` skill has templates for both (`STANDARDS.md`, `ADR.md`). In the factory the guidelines become numbered rules (step 11). The outer ring is the governance around all of it: contracting, sovereignty, security, research and project management. The factory does not cover the outer ring; an organisation that uses it does.
+The factory is one way to work on the spec in the centre of the software life cycle. Steps 1 to 4 are its input, steps 5 and 6 its output, and what a run learns goes back into the spec as decisions. The inner ring holds the approved baseline every step follows: guidelines (API, coding, data modelling with the conceptual data model, CDM), patterns, design principles, standards, methods and policies, and the Definition of Done every result is checked against, kept as one list and changed only through an architecture decision record (ADR); the `spec-lifecycle` skill has templates for both (`STANDARDS.md`, `ADR.md`). In the factory the guidelines become numbered rules (step 11). The outer ring is the governance around all of it: contracting, sovereignty, security, research and project management. The factory does not cover the outer ring; an organisation that uses it does.
 
 User stories and acceptance criteria are one step: a story is not ready without its criteria, and both have the same owner. Earlier versions counted them as two steps, eight in all.
 
@@ -224,9 +235,9 @@ Code is one step of seven. Most of the factory's work happens before the code: c
 
 ### How much AI does in the governance ring
 
-![Inner ring of guidelines, patterns and the Definition of Done, set up once by people; outer ring of governance with the share of AI per dimension: contracting none, sovereignty none, project management still to assess, security partly (evidence and triage), research mostly (people validate)](./docs/ai-share-governance.svg)
+![Inner ring of guidelines, patterns, principles and the Definition of Done, set up once by people; outer ring of governance with the share of AI per dimension: contracting none, sovereignty none, project management still to assess, security partly (evidence and triage), research mostly (people validate)](./docs/ai-share-governance.svg)
 
-The inner ring, the guidelines and patterns, is set up once by people and upgraded now and then; AI uses it as input to check every step, so there is little AI work in the ring itself. In the outer ring the share differs per dimension: contracting and sovereignty stay with people (people choose the level of sovereignty per type of data), project management is still to assess because no personal or contract data may go in, AI gathers evidence and triages findings for security, and AI does most of the research while people validate. All of it stays a human responsibility: AI gathers and drafts, a person decides and signs.
+The inner ring, the guidelines, patterns, principles and the Definition of Done, is set up once by people and upgraded now and then; AI uses it as input to check every step, so there is little AI work in the ring itself. In the outer ring the share differs per dimension: contracting and sovereignty stay with people (people choose the level of sovereignty per type of data), project management is still to assess because no personal or contract data may go in, AI gathers evidence and triages findings for security, and AI does most of the research while people validate. All of it stays a human responsibility: AI gathers and drafts, a person decides and signs.
 
 ### How much AI writes, per step
 
