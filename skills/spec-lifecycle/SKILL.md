@@ -64,7 +64,8 @@ Every step runs the same six parts. Parts 1, 3, 4 and 6 are separate agents; par
    ```
    python3 {SKILL}/scripts/check_files.py {PROCESS}      # parse YAML and JSON, OpenAPI structure, error format, no em or en dashes
    python3 {SKILL}/scripts/check_ids.py {PROCESS}        # ids unique, traces resolve, coverage of requirements, operations and response codes
-   python3 {SKILL}/scripts/check_criteria.py {PROCESS}   # Given/When/Then, main or corner, one action per criterion (step 3 on)
+   python3 {SKILL}/scripts/check_criteria.py {PROCESS}   # As a / I want / so that, Given/When/Then, main or corner, one action per criterion (step 3 on)
+   python3 {SKILL}/scripts/gherkin.py {PROCESS} --check  # the Gherkin feature files of step 3 exist, match their stories and parse (BDD-01 to BDD-03)
    python3 {SKILL}/scripts/counts.py {PROCESS}           # numbers for the README status table
    python3 {SKILL}/scripts/health.py {PROCESS}           # per step: form, decided, grounded, validated, current
    ```
@@ -93,7 +94,7 @@ A step may loop more than once (round r2, r3) when the approver asks for it, or 
 
 The factory runs them; the person decides at its gates.
 
-1. **Prepare** (`agents/handover-05-06.md`): copy the approved steps 1 to 4 into a factory component (`sources.yaml`, `specs/`, `specs/SOURCES.json` with sha256), check the story markup, run `./factory all-checks <component>`.
+1. **Prepare** (`agents/handover-05-06.md`): copy the approved steps 1 to 4 into a factory component (`sources.yaml`, `specs/`, `specs/SOURCES.json` with sha256), with the Gherkin feature files of step 3 (`specs/stories/features/`), check the story markup, run `./factory all-checks <component>`.
 2. **Review and decide** (factory steps 12b, 20b to 23b, 29, 30): separate agents with the factory's own briefs in `{ENGINE}/pipeline/`. A factory decision that changes the meaning of an approved step goes back to that step's QUESTIONS.md (see "Changing course").
 3. **Gate**: `./factory check_gate <component>`. The operator decides; nothing runs past a failing gate.
 4. **Build and test**: `./factory run <component> <run> --dry-run`, then `./factory run <component> <run>` (steps 40 to 70: test writer and code writer apart, suite review with its own gate, UI tests, scans, fuzzing, load test, verification, design review, report). The operator reads the report.

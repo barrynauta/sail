@@ -15,6 +15,7 @@ What it checks, per story file <PREFIX>-<n>.md in the stories folder:
   AC-STRAY  Given/When/Then lines outside a numbered criterion
   AC-FMT    markup the factory parser reads twice: "**AC1** (main)" or "# GIVEN ...\\" (warning;
             write "**AC1 (main)**" and "**Given** ..." instead, see templates/03-story.md)
+  ST-FORM   a story without its full sentence: As a <role>, I want <goal>, so that <benefit> (BDD-01)
   ST-PRIO   a story without "Priority: P1|P2|P3" (warning)
   ST-TEST   a story without "Independent test:" (warning)
   ST-TRACE  a story without a story-level "Traces to" line
@@ -38,7 +39,7 @@ def main():
     ap = base_parser(__doc__)
     ap.add_argument("--all", action="store_true", help="print every finding (default: the first 200)")
     ap.add_argument("--no-story-fields", action="store_true",
-                    help="skip ST-PRIO and ST-TEST (for stories written before those lines existed)")
+                    help="skip ST-FORM, ST-PRIO and ST-TEST (for stories written before those lines existed)")
     args = ap.parse_args()
     cfg = load_config(args)
     rep = Report("check_criteria")
@@ -53,6 +54,9 @@ def main():
         if not s["traces"]:
             rep.error("ST-TRACE", f, "no story-level Traces to line")
         if not args.no_story_fields:
+            missing = [w for k, w in (("as_a", "As a"), ("i_want", "I want"), ("so_that", "so that")) if not s[k]]
+            if missing:
+                rep.error("ST-FORM", f, f"story sentence incomplete, no {', '.join(missing)} (BDD-01)")
             if not s["priority"]:
                 rep.warn("ST-PRIO", f, "no Priority: P1, P2 or P3")
             if not s["independent_test"]:

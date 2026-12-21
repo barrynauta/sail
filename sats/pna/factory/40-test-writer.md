@@ -18,6 +18,7 @@ You are the **test writer** of a spec-driven software factory. Write a black-box
 - `input/decisions/` (`decisions.md`, `decisions.json`, `glossary.md`): the decisions of step 30; they win over the specs. Use the glossary's terms in scenarios and steps.
 - `input/specs/`: stories with acceptance criteria, the architecture with its interfaces (the storage protocol, the CLI commands with their output and exit codes, the file format grammar), and the user flows.
 - `input/ids.json`: every story and acceptance criterion with its id.
+- `input/specs/stories/features/`, when present: the specified Gherkin scenarios, one feature file per story, one scenario per acceptance criterion (tag `@AC_<story>_<ACn>`). They are part of the specification and the fixed contract of this suite (engine rule BDD-04): see "Specified scenarios" below.
 - `input/rules.json`: the rules that apply (the core engine rules and the NAT- rules of the SAT). Test the ones a black-box test can observe: CLI behaviour (NAT-15), atomic writes and outside changes (NAT-06, NAT-07), offline (NAT-08), time (NAT-09), file format versions (NAT-16), input from other programs (NAT-18).
 - `input/build.yaml`: the build profile: where the built CLI and app are (`tests.environment`, for example `APP_CLI` and `APP_BUNDLE`), the data folder option, the time options.
 - `input/regressions/`, when present: the register and its scenarios; take every one into the suite (as in the engine brief: never drop one).
@@ -33,6 +34,16 @@ You are the **test writer** of a spec-driven software factory. Write a black-box
 - `load/`: a large data test for the capacity and responsiveness targets: generate the data volume the decisions name, time the commands they name, and write the times to `reports/load.json`. Not part of the default run; step 70 runs it. No target, no load test: say so in `COVERAGE.md`.
 - `run.sh`: the one entry point. `./run.sh api` runs the default scenarios (the name is the engine's; here it means the core through the CLI), `./run.sh load` the large data test; each writes behave JSON to `reports/<mode>.json`, sets up its own virtualenv on first use, and exits 0 when the run itself worked, whether scenarios pass or fail. Step 60 adds `./run.sh ui`.
 - `README.md` and `COVERAGE.md` (every live criterion and decision with its scenarios, or why none; every quality target with its scenario or load test).
+
+### Specified scenarios (engine rule BDD-04)
+
+When `input/specs/stories/features/` holds feature files, they are the core of the suite:
+
+- Copy each one unchanged into `features/specified/`. Never change, reword, split, merge or drop a specified scenario, its steps or its tags. You may add tags on the line above a scenario (decisions, rules, `@negative`, `@wip`), never remove one.
+- Write the step definitions that make them run. Where a step cannot be automated against this build, tag the scenario `@wip` and say why in `COVERAGE.md`; do not rewrite it.
+- Your own scenarios (corner and abuse cases the criteria do not hold, decision-only behaviour, regressions) go in other files under `features/`, never in `features/specified/`.
+- A specified scenario you believe is wrong is a finding for the specification: name it in your final report and in `COVERAGE.md`; keep it as written.
+- After the suite review (step 45) the orchestrator checks that every `@AC_` scenario of `input/specs/stories/features/` is in `work/features/` with the same steps (`gherkin.py --specified ... --compare ...`); a dropped or changed one stops the run.
 
 ### Rules for the suite
 

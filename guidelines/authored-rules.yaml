@@ -22,6 +22,9 @@ sources:
   NFR:
     title: Non-functional requirements (quality attributes), measurable and tested
     reference: "ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's"
+  BDD:
+    title: Stories and executable specifications (behaviour-driven development)
+    reference: "M. Cohn, User Stories Applied (2004, the As a / I want / so that form, after Connextra); G. Adzic, Specification by Example (2011); the Gherkin reference, https://cucumber.io/docs/gherkin/reference/ . The rule wording is the factory's"
   SOA:
     title: Service-oriented design principles and patterns, where MACH and MSV do not already cover them
     reference: "T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's"
@@ -240,6 +243,19 @@ rules:
   - {id: NFR-13, section: Verification of NFRs, level: MUST, applies_to: [process, tests], check: review,
      rule: "Every NFR with a target has a test or a measurement in step 70, or is listed as not measured with the reason.",
      check_hint: "Step 70 report: NFR table with target, measured value and verdict.", steps: [40, 70]}
+  # ---- BDD --------------------------------------------------------------------------------
+  - {id: BDD-01, section: Stories, level: MUST, applies_to: [process, docs], check: tool,
+     rule: "Every user story states its role, goal and benefit: As a <role>, I want <goal>, so that <benefit>. The benefit comes from the product owner, never invented by a writer.",
+     check_hint: "check_criteria.py ST-FORM and gherkin.py GH-FORM; a benefit proposed by AI is an open question until the product owner accepts it.", steps: [12, 20]}
+  - {id: BDD-02, section: Executable specifications, level: MUST, applies_to: [process, tests], check: tool,
+     rule: "Every acceptance criterion is a Gherkin scenario: Given, When, Then, one behaviour and one action per criterion, testable as written.",
+     check_hint: "check_criteria.py (AC-GIVEN, AC-WHEN, AC-THEN, AC-1WHEN) and the testability review.", steps: [12, 20, 40]}
+  - {id: BDD-03, section: Executable specifications, level: MUST, applies_to: [process, tests], check: tool,
+     rule: "The specification holds one Gherkin feature file per story, generated from the story and its criteria: the story sentence as the Feature, one scenario per criterion tagged with its id; every file parses and matches its story.",
+     check_hint: "gherkin.py --check (GH-MISSING, GH-STALE, GH-PARSE); health.py runs it.", steps: [12, 20, 40]}
+  - {id: BDD-04, section: Executable specifications, level: MUST, applies_to: [tests], check: tool,
+     rule: "The test suite runs every specified scenario unchanged: it may add scenarios and tags, never change or drop a specified one; a scenario that cannot run yet is tagged @wip with the reason.",
+     check_hint: "gherkin.py --specified ... --compare ... after step 45 (GH-DROPPED, GH-CHANGED); the orchestrator stops the run on an error.", steps: [40, 45, 70]}
   # ---- SOA --------------------------------------------------------------------------------
   - {id: SOA-01, section: Service abstraction, level: MUST, applies_to: [api-spec], check: review,
      rule: "The contract exposes only what consumers need: no implementation details such as the store technology, internal ids, internal states, framework names or class names.",
