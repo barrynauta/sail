@@ -143,6 +143,7 @@ Read only the inputs the brief names.
 - **Resume, do not restart, a writer** to fix script errors: send it the script output with SendMessage.
 - **Headless** runs (no interactive session): `claude -p "<the same prompt>" --model <model>`, as the factory's `pipeline/run.py` does.
 - The session that runs this skill is the orchestrator: it launches agents, runs the scripts, presents questions to the person and records their answers. It does not write steps or findings itself.
+- **One orchestrating session per process.** Before part 1 or part 3 of a step, take the lock: `python3 {SKILL}/scripts/lock.py take {PROCESS} --holder "<session id>" --what "step <n> round <r>"`. Exit 3 means another session holds it: stop and tell the person who holds it and since when; never run the loop in parallel (two sessions overwrite each other's reviews, verifications and questions). Keep the lock through the carry and release it at the end of the step (`lock.py release`). Agents you launch do not take it. Keep `.lifecycle.lock` out of version control.
 
 ## Rules for everything this skill writes
 
