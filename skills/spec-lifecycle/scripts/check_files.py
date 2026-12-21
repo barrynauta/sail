@@ -11,6 +11,8 @@ What it checks, in every file under the process folder:
   F-OAS    an OpenAPI file without openapi, info.title, info.version or paths
   F-OP     an OpenAPI operation without operationId or responses, or an operationId used twice
   F-REF    a local $ref (#/components/...) that does not resolve
+  F-STALE  a row of DECISIONS.md (any column) or STANDARDS.md that only points to a later decision ("changed by", "extended by",
+           "overruled by", "replaced by", "superseded by") instead of saying the current decision: rewrite it
   F-ERR    a 4xx or 5xx response without the error media type of lifecycle.yaml api.error_media_type
            (default application/problem+json) (warning)
 
@@ -21,6 +23,7 @@ Examples:
   python3 check_files.py path/to/process --json
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -135,6 +138,18 @@ def follow(spec, ref):
     return node if isinstance(node, dict) else None
 
 
+STALE = re.compile(r"\b(changed|extended|overruled|replaced|superseded|amended)\s+by\b", re.I)
+
+
+def check_decisions(rep, f, text):
+    """F-STALE: a decision row is the current decision, never a pointer to a later one (Barry, 21 Dec 2026)."""
+    for i, ln in enumerate(text.splitlines(), 1):
+        if ln.startswith("|") and re.match(r"^\|\s*(D\d+|STD-\d+)\s*\|", ln) and STALE.search(ln):
+            m = STALE.search(ln)
+            rep.error("F-STALE", f"{f}:{i}", f"decision {ln.split('|')[1].strip()} says '{m.group(0)}': rewrite it to the "
+                      "current decision and end it with '*Updated <date>: <ids>.*'")
+
+
 def main():
     ap = base_parser(__doc__)
     ap.add_argument("--all", action="store_true", help="print every finding (default: the first 200)")
@@ -152,6 +167,8 @@ def main():
             continue
         counts["text files"] += 1
         f = rel(cfg, p)
+        if p.name in ("DECISIONS.md", "STANDARDS.md"):
+            check_decisions(rep, f, text)
         for i, ln in enumerate(text.splitlines(), 1):
             for ch, name in DASHES.items():
                 if ch in ln:

@@ -20,6 +20,8 @@ The approver has answered questions (the Approver column of QUESTIONS.md) or tak
 
 Never change the Approver column, never remove a question, never change a file of the factory project.
 
+**No stale decisions.** DECISIONS.md holds the current decisions only. When an answer or a later decision changes an earlier row, rewrite the whole row to what holds now: the Decision text and every other column (What follows, Steps affected, Approver), so no column keeps old content; the old text stays in version control and the journal. End the Decision text with `*Updated <date>: <ids>.*`. Do the same everywhere else that repeats the old decision: STANDARDS.md entries, README.md, intro lines and rationales. Never leave a pointer such as "changed by D29" in place of the decision: `check_files.py` fails on it (F-STALE). The row keeps its id, so every trace to it still resolves.
+
 ## Steps
 
 1. List the approved answers not yet carried (the journal names the ones already carried).

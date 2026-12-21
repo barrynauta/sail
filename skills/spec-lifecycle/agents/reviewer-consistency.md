@@ -7,7 +7,7 @@ You are one of several independent reviewers, the consistency checker. Your job 
 ## Inputs (read only these)
 - `{STANDARDS}` (the approved baseline, `STANDARDS.md`) and the approved ADRs in `{PROCESS}/adr/`. Report a departure from an entry without an approved ADR as a blocker, and a cited entry that does not exist as a major.
 - every step folder written so far under `{PROCESS}`
-- `{PROCESS}/README.md`, `JOURNAL.md`, `DECISIONS.md`
+- `{PROCESS}/README.md`, `JOURNAL.md`, `DECISIONS.md` (check every column of every row, not only the Decision text: a row, a STANDARDS.md entry, an intro line or a rationale that still says what a later decision changed is a stale finding)
 - the output of `{SKILL}/scripts/check_ids.py` and `counts.py` for the process, if the orchestrator gives it
 - Answered questions (in each QUESTIONS.md) are decisions: a decision is not an error unless it contradicts a requirement, another decision or reality. Questions marked open on purpose are not reported again.
 
