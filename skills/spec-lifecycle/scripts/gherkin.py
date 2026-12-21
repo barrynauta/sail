@@ -89,6 +89,7 @@ def feature_text(story):
               f"  so that {plain(story['so_that'])}."]
     for c in story["criteria"]:
         ctags = [f"@AC_{story['key']}_AC{c['n']}"] + ([f"@{c['mark']}"] if c["mark"] else []) + tags(c["traces"])
+        ctags += [f"@needs_{k}" for k in c.get("needs", [])]  # skipped until that story is built
         lines += ["", "  " + " ".join(ctags), f"  Scenario: {story['key']} AC{c['n']} ({c['mark'] or 'unmarked'})"]
         lines += [f"    {kw} {plain(txt)}" for kw, txt, _ in c["clauses"]]
     return "\n".join(lines) + "\n"

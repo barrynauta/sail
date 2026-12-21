@@ -219,6 +219,8 @@ CLAUSE = re.compile(r"^\s*(?:[-*]\s+)?(?:#{1,6}\s*)?\**\s*(given|when|then|and|b
 FORM = {"as_a": re.compile(r"^\s*\**\s*As an?\b\s*\**\s*(.*?)\s*$", re.I),
         "i_want": re.compile(r"^\s*\**\s*I want\b\s*\**\s*(.*?)\s*$", re.I),
         "so_that": re.compile(r"^\s*\**\s*so that\b\s*\**\s*(.*?)\s*$", re.I)}
+# "Needs: US-12, US-36" under a criterion: it needs a later story to run (V3 of Quadrant); gherkin.py tags it
+NEEDS = re.compile(r"^\s*[-*]?\s*\**\s*Needs\s*\**\s*:\s*\**\s*(.*?)\s*$", re.I)
 MARKER = re.compile(r"^\s*#*\s*\**\s*Acceptance Criteria\s*:?\s*\**\s*:?\s*\\?\s*$", re.I)
 
 
@@ -262,7 +264,7 @@ def parse_story(key, path):
             mark = (head.group(2) or "").strip().lower() or None
             legacy = bool(re.match(r"^\s*\*\*AC\s*\d+\*\*\s*\(", ln))
             cur = {"n": int(head.group(1)), "id": f"{key}/AC{head.group(1)}", "line": i + 1, "mark": mark,
-                   "traces": [], "trace_lines": [], "clauses": [], "legacy_markup": legacy, "text": ""}
+                   "traces": [], "trace_lines": [], "clauses": [], "legacy_markup": legacy, "text": "", "needs": []}
             story["criteria"].append(cur)
             continue
         tm = TRACES.match(ln)
@@ -273,6 +275,10 @@ def parse_story(key, path):
             else:
                 cur["traces"].append(tm.group(1))
                 cur["trace_lines"].append(i + 1)
+            continue
+        nm = NEEDS.match(ln)
+        if nm and cur is not None and not before_marker:
+            cur["needs"] += [k for k in re.findall(r"[A-Za-z][A-Za-z0-9]*-\d+", nm.group(1))]
             continue
         if before_marker:
             continue
