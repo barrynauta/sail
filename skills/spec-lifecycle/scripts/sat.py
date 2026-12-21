@@ -45,10 +45,12 @@ def render(s, cfg):
         md.append(f"| {n} | `{st['writer']}` | {', '.join(st.get('templates', []))} | {st.get('writes', st.get('criteria', ''))} | "
                   f"{', '.join(st.get('inputs', []))} |")
     md += ["", f"Process steps in step 1: {s.get('lifecycle', {}).get('process_steps', '')}", "",
-           "## NFRs that need a measurable target", "", "| Attribute | Default | From |", "|---|---|---|"]
-    md += [f"| {x['attribute']} | {x['default']} | SAT |" for x in s.get("nfr", [])]
-    for c, d in s["channel_defs"].items():
-        md += [f"| {x['attribute']} | {x['default']} | channel {c} |" for x in d.get("nfr", [])]
+           "## NFRs (the engine's catalogue, applied by this SAT)", "",
+           "Every item of `guidelines/nfr-catalogue.yaml` is stated: required or optional with a default target and how it "
+           "is measured, or n/a with the reason. The requirements state the target for each required item.", "",
+           "| NFR | Applies | Default target or reason | Measured by | From |", "|---|---|---|---|---|"]
+    import nfr  # noqa: E402 (engine sats/nfr.py)
+    md += [f"| {i} | {a} | {d} | {m or '-'} | {f} |" for i, a, d, m, f in nfr.applied(s, s.get("channel_defs"))]
     items, src = (cfg.get("dod"), "lifecycle.yaml") if cfg.get("dod") else (s.get("dod") or [], "SAT")
     md += ["", "## Definition of Done", "",
            "Input next to the guidelines (engine rules DOD-01 to DOD-03). Every run is mapped to it, item by item. "

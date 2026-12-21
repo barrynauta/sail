@@ -14,16 +14,25 @@ rule_packs: [core]
 rules_file: pna/rules.json      # NAT-01 to NAT-18: native app rules, next to the core engine rules
 
 nfr:
-  - {attribute: responsiveness, default: "launch to usable, and each main action, below a stated time on a stated machine with a stated data volume"}
-  - {attribute: idle cost, default: "CPU and memory at rest, and energy use while a timer runs, below stated limits (NAT-12)"}
-  - {attribute: data integrity, default: "no item ever lost: atomic and coordinated writes, outside changes merged by id, conflict copies detected (NAT-06, NAT-07)"}
-  - {attribute: recovery, default: "how the user's data is backed up and restored (a sync service's versions, git, a copy), and the restore tested"}
-  - {attribute: time correctness, default: "timers and dates right after sleep, wake, restart, a time zone change and DST, within a stated tolerance (NAT-09)"}
-  - {attribute: capacity, default: "the largest data volume the app is designed for (items, files, history)"}
-  - {attribute: offline, default: "everything works without a network; each network source has a fallback (NAT-08)"}
-  - {attribute: compatibility, default: "minimum OS version, distribution route and the other programs the app depends on (NAT-17)"}
-  - {attribute: maintainability, default: "own test line coverage of 80% or more on the shared core; the compiler's strict concurrency checks pass (NAT-03)"}
-  - {attribute: privacy, default: "which data may leave the device, and to whom; nothing by default"}
+  # Every item of guidelines/nfr-catalogue.yaml (22 Dec 2026): required or optional with a default target and how
+  # it is measured, or n/a with the reason. A project's requirements state the target; it may change a default.
+  - {id: performance,      applies: required, measure: measurement, default: "launch to usable, and each main action, below a stated time on a stated machine with a stated data volume"}
+  - {id: capacity,         applies: required, measure: load,        default: "the largest data volume the app is designed for (items, files, history)"}
+  - {id: resource-use,     applies: required, measure: measurement, default: "CPU and memory at rest, and energy use while a timer runs, below stated limits (NAT-12)"}
+  - {id: availability,     applies: n/a, reason: "a local app is available whenever the device is on; there is no service to keep up (fault-tolerance covers missing dependencies)"}
+  - {id: recovery,         applies: required, measure: person,      default: "how the user's data is backed up and restored (a sync service's versions, git, a copy), and the restore tested"}
+  - {id: fault-tolerance,  applies: required, measure: test,        default: "everything works without a network; each network source and each outside program has a fallback (NAT-08)"}
+  - {id: data-integrity,   applies: required, measure: test,        default: "no item ever lost: atomic and coordinated writes, outside changes merged by id, conflict copies detected (NAT-06, NAT-07)"}
+  - {id: time-correctness, applies: required, measure: test,        default: "timers and dates right after sleep, wake, restart, a time zone change and DST, within a stated tolerance (NAT-09)"}
+  - {id: security,         applies: required, measure: review,      default: "OWASP Top 10 as checks on the specifications and the build; outside commands and files treated as untrusted; state files readable by the user only"}
+  - {id: privacy,          applies: required, measure: review,      default: "which data may leave the device, and to whom; nothing by default"}
+  - {id: interoperability, applies: optional, measure: test,        default: "the file formats other programs read or write stay as specified (a channel such as cli makes this required)"}
+  - {id: compatibility,    applies: required, measure: person,      default: "minimum OS version, distribution route and the other programs the app depends on (NAT-17)"}
+  - {id: usability,        applies: required, measure: person,      default: "the main tasks of the stories can be done without a manual; errors say what to do"}
+  - {id: accessibility,    applies: optional, measure: test,        default: "set by the UI channel (macos: NAT-13)"}
+  - {id: maintainability,  applies: required, measure: measurement, default: "own test line coverage of 80% or more on the shared core; the compiler's strict concurrency checks pass (NAT-03)"}
+  - {id: operability,      applies: optional, measure: person,      default: "how the app is installed and updated, and a log the user can share when something goes wrong"}
+  - {id: portability,      applies: n/a, reason: "a native app targets one platform by design; compatibility states which versions"}
 
 dod:
   # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT, a check right

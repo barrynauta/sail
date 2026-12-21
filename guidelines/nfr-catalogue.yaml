@@ -1,0 +1,31 @@
+# NFR catalogue (22 Dec 2026): the one fixed set of non-functional requirement kinds of SAIL.
+#
+# The set is fixed here, in the engine; how and to which extent each item applies is the SAT's choice
+# (sats/<id>/sat.yaml `nfr`, and a channel's `nfr` for what a UI channel adds). Every SAT states every item:
+# `required` or `optional` with a default target and how it is measured, or `n/a` with the reason. So no
+# quality is left out without anyone noticing (sats/nfr.py checks it; pipeline/test_nfr_catalogue.py).
+# The engine rules NFR-01 to NFR-13 say how an NFR is written and tested; this file says which NFRs exist.
+#
+# Base: ISO/IEC 25010:2023 (product quality model, characteristic names). Items marked `sail: true` are
+# SAIL's own refinements, kept apart because they need their own target and test.
+# Measure: test (a scenario of the suite), load (the load test), measurement (a script or tool in step 70),
+# review (a reviewer in step 70c), person (a person confirms).
+
+items:
+  performance:      {iso: "Performance efficiency: time behaviour", what: "response, launch and action times at a stated load and data volume"}
+  capacity:         {iso: "Performance efficiency: capacity", what: "the largest load and data volume the solution is designed for, and how it scales"}
+  resource-use:     {iso: "Performance efficiency: resource utilisation", what: "CPU, memory, energy and storage, at rest and at work, within stated limits"}
+  availability:     {iso: "Reliability: availability", what: "the share of time the solution is usable, and planned maintenance"}
+  recovery:         {iso: "Reliability: recoverability", what: "backup and a tested restore; recovery time and recovery point"}
+  fault-tolerance:  {iso: "Reliability: fault tolerance", what: "what keeps working when a dependency (network, service, file) is missing or fails"}
+  data-integrity:   {iso: "Security: integrity", sail: true, what: "no item lost or corrupted: atomic writes, concurrent and outside changes, conflicts detected"}
+  time-correctness: {iso: "Functional suitability: functional correctness", sail: true, what: "times and dates right across sleep, restart, time zones and daylight saving"}
+  security:         {iso: "Security", what: "confidentiality, authenticity, accountability; OWASP checks on the specifications and the build"}
+  privacy:          {iso: "Security: confidentiality", sail: true, what: "which personal data is kept or leaves the solution, and to whom"}
+  interoperability: {iso: "Compatibility: interoperability", what: "contracts other programs rely on: APIs, file formats, CLI output and exit codes"}
+  compatibility:    {iso: "Compatibility: co-existence", what: "platforms and versions supported, and the programs the solution depends on"}
+  usability:        {iso: "Interaction capability", what: "the main tasks are easy to learn and do; errors are prevented and explained"}
+  accessibility:    {iso: "Interaction capability: inclusivity", what: "usable with assistive technology (for the web: WCAG 2.1 AA, EN 301 549)"}
+  maintainability:  {iso: "Maintainability", what: "own test coverage, static analysis, mutation score, strict compiler checks"}
+  operability:      {iso: "Flexibility: installability, and Maintainability: analysability", sail: true, what: "installing, running and watching it: health, logs, metrics, graceful shutdown"}
+  portability:      {iso: "Flexibility: adaptability", what: "runs on any conformant platform; configuration only from outside the code"}

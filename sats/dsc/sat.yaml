@@ -15,14 +15,25 @@ channels: [web]
 rule_packs: [core, services]
 
 nfr:
-  # The quality attributes that need a measurable target (engine rule NFR-01), with defaults a project may change.
-  - {attribute: performance, default: "p95 response time per operation below a stated limit at a stated load (users, requests per second)"}
-  - {attribute: availability, default: "availability target per month; planned maintenance stated"}
-  - {attribute: recovery, default: "recovery time and recovery point objectives; backup and a tested restore"}
-  - {attribute: capacity, default: "design load: users, requests per second, data volume, and how the service scales"}
-  - {attribute: maintainability, default: "own test line coverage of 80% or more, static analysis without HIGH findings"}
-  - {attribute: operability, default: "health and readiness, graceful shutdown, structured logs with a correlation id, metrics per operation"}
-  - {attribute: security, default: "OWASP Top 10 and API Security Top 10 as checks on the specifications and the build"}
+  # Every item of guidelines/nfr-catalogue.yaml (22 Dec 2026): required or optional with a default target and how
+  # it is measured, or n/a with the reason (engine rule NFR-01). A project's requirements state the target.
+  - {id: performance,      applies: required, measure: load,        default: "p95 response time per operation below a stated limit at a stated load (users, requests per second)"}
+  - {id: capacity,         applies: required, measure: load,        default: "design load: users, requests per second, data volume, and how the service scales"}
+  - {id: resource-use,     applies: required, measure: review,      default: "no unbounded queries, lists, caches or pools; every container has memory and CPU limits (NFR-05)"}
+  - {id: availability,     applies: required, measure: person,      default: "availability target per month; planned maintenance stated"}
+  - {id: recovery,         applies: required, measure: person,      default: "recovery time and recovery point objectives; backup and a tested restore"}
+  - {id: fault-tolerance,  applies: required, measure: test,        default: "a neighbour service or the store that is down gives a defined error and loses no data (the store_down step)"}
+  - {id: data-integrity,   applies: required, measure: test,        default: "no record lost or half written: transactions, idempotent retries, concurrent updates detected"}
+  - {id: time-correctness, applies: optional, measure: test,        default: "timestamps stored in UTC with their zone; expiry and validity periods tested at their edges"}
+  - {id: security,         applies: required, measure: review,      default: "OWASP Top 10 and API Security Top 10 as checks on the specifications and the build"}
+  - {id: privacy,          applies: required, measure: review,      default: "personal data named per field, with its legal basis and retention (GDPR)"}
+  - {id: interoperability, applies: required, measure: test,        default: "the OpenAPI contract and the API rules (Belgif); contract tests against the neighbours"}
+  - {id: compatibility,    applies: optional, measure: person,      default: "supported platform and protocol versions"}
+  - {id: usability,        applies: optional, measure: person,      default: "set by the UI channel when there is one"}
+  - {id: accessibility,    applies: optional, measure: test,        default: "set by the UI channel (web: WCAG 2.1 AA)"}
+  - {id: maintainability,  applies: required, measure: measurement, default: "own test line coverage of 80% or more, static analysis without HIGH findings"}
+  - {id: operability,      applies: required, measure: test,        default: "health and readiness, graceful shutdown, structured logs with a correlation id, metrics per operation"}
+  - {id: portability,      applies: required, measure: review,      default: "runs from a container image on any conformant platform, configuration only from the environment (NFR-11)"}
 
 dod:
   # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT, a check right

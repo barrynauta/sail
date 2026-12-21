@@ -8,6 +8,6 @@ step4:
 criteria: "criteria on output, --json fields, exit codes and stderr; scripts and agents as users"
 tests: "the CLI itself, run by the black-box suite (factory step 40)"
 nfr:
-  - {attribute: responsiveness, default: "each command answers below a stated time on a stated data volume"}
-  - {attribute: scriptability, default: "every command has --json, stable field names, exit codes, and never prompts without a terminal (NAT-15)"}
+  - {id: performance,      applies: required, measure: load, default: "each command answers below a stated time on a stated data volume"}
+  - {id: interoperability, applies: required, measure: test, default: "every command has --json, stable field names, exit codes, and never prompts without a terminal (NAT-15)"}
 lens: {name: ux, brief: "{ENGINE}/sats/channels/cli/reviewer-ux.md"}
