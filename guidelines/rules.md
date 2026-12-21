@@ -6,7 +6,7 @@ Each rule belongs to one pack ([`packs.yaml`](./packs.yaml)). A project chooses 
 
 | Pack | Rules | What |
 |---|---|---|
-| core | 49 | Rules for any kind of solution: one domain language, OWASP Top 10 as checks on specifications, reuse first, measurable quality attributes, stories with executable Gherkin specifications, a stated Definition of Done |
+| core | 55 | Rules for any kind of solution: one domain language, OWASP Top 10 as checks on specifications, reuse first, measurable quality attributes, stories with executable Gherkin specifications, a stated Definition of Done, design principles (keep it simple, build only what is asked, configure what varies) |
 | services | 136 | Rules for service-based solutions: microservices, MACH, REST APIs and their style guide, OWASP API Security, service design, containers and operations of a service |
 
 | Prefix | Rules | Pack | Source |
@@ -20,6 +20,7 @@ Each rule belongs to one pack ([`packs.yaml`](./packs.yaml)). A project chooses 
 | NFR | 13 | core, services | Non-functional requirements (quality attributes), measurable and tested (ISO/IEC 25010:2023 quality model (characteristic names); L. Bass, P. Clements, R. Kazman, Software Architecture in Practice (4th ed., 2021, quality attribute scenarios). The rule wording is the factory's) |
 | BDD | 4 | core | Stories and executable specifications (behaviour-driven development) (M. Cohn, User Stories Applied (2004, the As a / I want / so that form, after Connextra); G. Adzic, Specification by Example (2011); the Gherkin reference, https://cucumber.io/docs/gherkin/reference/ . The rule wording is the factory's) |
 | DOD | 3 | core | Definition of Done, an input next to the guidelines (the factory's own rules (21 December 2026), after the PSO review of the SAIL deck: a programme's Definition of Done is part of the baseline every step follows, as in Scrum (K. Schwaber, J. Sutherland, The Scrum Guide, 2020: the Definition of Done is a formal description of the state of the increment when it meets the quality measures required). The rule wording is the factory's) |
+| PRIN | 6 | core | Design principles (keep it simple, build only what is asked, configure what varies) (the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's) |
 | SOA | 9 | services | Service-oriented design principles and patterns, where MACH and MSV do not already cover them (T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's) |
 | BLG | 89 | services | Belgif REST API guide (Apache 2.0, see [sources/belgif/NOTICE.md](./sources/belgif/NOTICE.md)) |
 
@@ -154,6 +155,17 @@ Each rule belongs to one pack ([`packs.yaml`](./packs.yaml)). A project chooses 
 | DOD-01 | MUST | The project states its Definition of Done as an input, next to the guidelines: one item per line, each saying how it is verified (by a SAIL check, by a person, or not yet). Without a project list, the default list of its SAT applies. | process, docs | review | core |
 | DOD-02 | MUST | Every run's report maps the run to each Definition of Done item: met, not met, not measured, to confirm by a person, or not checked by SAIL. Good enough is the bar for a run; done is what the Definition of Done says. | process, tests | tool | core |
 | DOD-03 | MUST | For the Definition of Done an acceptance criterion without a test counts as not met, and the report gives the number of criteria without a test next to the pass rate. | tests | tool | core |
+
+## PRIN
+
+| Id | Level | Rule | Applies to | Check | Pack |
+|---|---|---|---|---|---|
+| PRIN-01 | MUST | The build uses the simplest design that meets its criteria, decisions and rules: no layer, framework, pattern or indirection that no criterion, decision or rule needs. | code, config | review | core |
+| PRIN-02 | MUST | Every public type, command, endpoint, setting and file format of the build traces to a story, a criterion, a decision or a rule; nothing is built for a need that no specification states. | code, config | review | core |
+| PRIN-03 | SHOULD | An abstraction (an interface, protocol, base class or generic helper) is introduced when it has a second real use, or when a decision or rule asks for it (for example a seam for testing or a second backend); not for an expected future use. | code | review | core |
+| PRIN-04 | SHOULD | The size of the build is measured against the criteria it implements (own source lines per criterion with a scenario) and compared across runs; above the project's target it is a finding. | code | tool | core |
+| PRIN-05 | MUST | A value that the specifications say varies per user, environment or deployment (a setting, a path, a limit, a default list) lives in configuration with a documented default, never as a constant in the code. | code, config | review | core |
+| PRIN-06 | MUST | Every setting has a working default (convention over configuration): the build starts and does its job without any configuration file or setting made by the user, unless a specification says a setting must be made first. | code, config | review | core |
 
 ## SOA
 

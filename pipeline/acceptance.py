@@ -36,6 +36,7 @@ Blocking checks it knows:
   criteria       live criteria with a scenario, all passing, below criteria_min
   stack          the build does not follow the technology stack (report/checks.json, from check_stack.py)
   coverage       own line coverage below the target (report/checks.json, from check_coverage.py)
+  size           own source lines per criterion above the target (report/checks.json, from check_size.py, PRIN-04)
   unstable       a scenario changed its result in the rerun
   security       Semgrep or gitleaks found something new since the start of the cycle (report/security.json,
                  from the scans step; 11 Dec 2026, observed in the cycle of 10 Dec 2026)
@@ -148,7 +149,8 @@ def main():
     res["criteria"] = (pct >= b["criteria_min"], f"{allp} of {withsc} live criteria with a scenario pass all their "
                        f"scenarios ({pct} %, minimum {b['criteria_min']} %); {s.get('criteria_live', 0) - withsc} "
                        f"live criteria have no scenario")
-    for k, label in (("stack", "technology stack"), ("coverage", "own line coverage"), ("interfaces", "interfaces")):
+    for k, label in (("stack", "technology stack"), ("coverage", "own line coverage"), ("interfaces", "interfaces"),
+                     ("size", "size")):
         c = checks.get(k)
         if c is None or "not checked" in c.get("line", ""):
             res[k] = (None, f"{label}: not checked" + (f" ({c['line']})" if c else ""))

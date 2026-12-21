@@ -1694,6 +1694,117 @@
   "pack": "core"
  },
  {
+  "id": "PRIN-01",
+  "source": "authored-rules.yaml#Keep it simple",
+  "quote": "The build uses the simplest design that meets its criteria, decisions and rules: no layer, framework, pattern or indirection that no criterion, decision or rule needs.",
+  "rule": "The build uses the simplest design that meets its criteria, decisions and rules: no layer, framework, pattern or indirection that no criterion, decision or rule needs.",
+  "level": "MUST",
+  "applies_to": [
+   "code",
+   "config"
+  ],
+  "check": "review",
+  "check_hint": "Patterns without the recurring problem they solve; wrappers that only forward; layers with one caller; generic engines for one case. A design the decisions ask for is not over-engineering.",
+  "steps": [
+   50,
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "PRIN-02",
+  "source": "authored-rules.yaml#Build only what is asked",
+  "quote": "Every public type, command, endpoint, setting and file format of the build traces to a story, a criterion, a decision or a rule; nothing is built for a need that no specification states.",
+  "rule": "Every public type, command, endpoint, setting and file format of the build traces to a story, a criterion, a decision or a rule; nothing is built for a need that no specification states.",
+  "level": "MUST",
+  "applies_to": [
+   "code",
+   "config"
+  ],
+  "check": "review",
+  "check_hint": "Commands, options, settings or endpoints with no criterion or decision; extension points and plugin systems nobody asked for; the code writer lists anything extra as a deviation with its reason.",
+  "steps": [
+   50,
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "PRIN-03",
+  "source": "authored-rules.yaml#Keep it simple",
+  "quote": "An abstraction (an interface, protocol, base class or generic helper) is introduced when it has a second real use, or when a decision or rule asks for it (for example a seam for testing or a second backend); not for an expected future use.",
+  "rule": "An abstraction (an interface, protocol, base class or generic helper) is introduced when it has a second real use, or when a decision or rule asks for it (for example a seam for testing or a second backend); not for an expected future use.",
+  "level": "SHOULD",
+  "applies_to": [
+   "code"
+  ],
+  "check": "review",
+  "check_hint": "Protocols or interfaces with one implementation and no test double or decision behind them; generic helpers with one caller.",
+  "steps": [
+   50,
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "PRIN-04",
+  "source": "authored-rules.yaml#Keep it simple",
+  "quote": "The size of the build is measured against the criteria it implements (own source lines per criterion with a scenario) and compared across runs; above the project's target it is a finding.",
+  "rule": "The size of the build is measured against the criteria it implements (own source lines per criterion with a scenario) and compared across runs; above the project's target it is a finding.",
+  "level": "SHOULD",
+  "applies_to": [
+   "code"
+  ],
+  "check": "tool",
+  "check_hint": "check_size.py writes report/size.md and size.json; target `quality.loc_per_criterion_max` in build.yaml or project.yaml, without a target the numbers are only reported.",
+  "steps": [
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "PRIN-05",
+  "source": "authored-rules.yaml#Configure what varies",
+  "quote": "A value that the specifications say varies per user, environment or deployment (a setting, a path, a limit, a default list) lives in configuration with a documented default, never as a constant in the code.",
+  "rule": "A value that the specifications say varies per user, environment or deployment (a setting, a path, a limit, a default list) lives in configuration with a documented default, never as a constant in the code.",
+  "level": "MUST",
+  "applies_to": [
+   "code",
+   "config"
+  ],
+  "check": "review",
+  "check_hint": "Settings of the specs hard-coded; environment-specific paths or URLs in the code. A value the specs fix is a constant, not a setting (PRIN-02).",
+  "steps": [
+   50,
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "PRIN-06",
+  "source": "authored-rules.yaml#Configure what varies",
+  "quote": "Every setting has a working default (convention over configuration): the build starts and does its job without any configuration file or setting made by the user, unless a specification says a setting must be made first.",
+  "rule": "Every setting has a working default (convention over configuration): the build starts and does its job without any configuration file or setting made by the user, unless a specification says a setting must be made first.",
+  "level": "MUST",
+  "applies_to": [
+   "code",
+   "config"
+  ],
+  "check": "review",
+  "check_hint": "A start that fails without a configuration file; settings without a default; defaults that differ from the ones the specs state.",
+  "steps": [
+   50,
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
   "id": "SOA-01",
   "source": "authored-rules.yaml#Service abstraction",
   "quote": "The contract exposes only what consumers need: no implementation details such as the store technology, internal ids, internal states, framework names or class names.",
