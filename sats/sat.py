@@ -44,6 +44,11 @@ def resolve(sat_id, channels=None, where="project.yaml"):
     missing = [p for p in _paths(sat) if not _expand(p).exists()]
     if missing:
         raise ValueError(f"SAT {sat_id} names files that do not exist: {missing}")
+    import nfr  # noqa: E402 (sats/nfr.py, next to this file)
+    sat.setdefault("id", sat_id)
+    bad = nfr.check(sat, sat["channel_defs"])
+    if bad:
+        raise ValueError(f"SAT {sat_id}: its NFRs do not follow guidelines/nfr-catalogue.yaml: " + "; ".join(bad))
     return sat
 
 

@@ -393,7 +393,7 @@ Next to its own guidelines, each project takes the engine rules it chooses ([`gu
 | OWT | OWASP Top 10:2025 as checks on specifications | OWASP (CC BY 3.0); wording the factory's |
 | OWA | OWASP API Security Top 10 2023 as checks on specifications | OWASP; wording the factory's |
 | REUSE | Reuse first: frameworks, products, standard protocols, named patterns, the project's reuse catalogue | the factory's own; ISO/IEC 25010, Erl, EIF |
-| NFR | Quality attributes with measurable targets, tested or measured in step 70 | ISO/IEC 25010:2023 characteristics; Bass, Clements, Kazman; wording the factory's |
+| NFR | Quality attributes with measurable targets, tested or measured in step 70; which NFRs exist is the fixed catalogue `guidelines/nfr-catalogue.yaml`, how far each applies is the SAT's choice | ISO/IEC 25010:2023 characteristics; Bass, Clements, Kazman; wording the factory's |
 | SOA | Service design principles and patterns not covered by MACH and MSV: abstraction, consumer-agnostic contracts, discoverability, composability, autonomy, one contract, canonical data per domain, published policy | Erl (2007, 2009); wording the factory's |
 | BLG | Belgif REST API guide, every rule with its own id | [belgif/rest-guide](https://github.com/belgif/rest-guide), Apache 2.0, copy in [`guidelines/sources/belgif/`](./guidelines/sources/belgif/NOTICE.md) |
 

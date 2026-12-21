@@ -9,6 +9,6 @@ step4:
 criteria: "UI criteria on screens, roles, accessible names (WCAG 2.5.3, check F-ARIA)"
 tests: "Playwright (factory step 60)"
 nfr:
-  - {attribute: accessibility, default: "WCAG 2.1 level AA (EN 301 549)"}
-  - {attribute: performance, default: "a page usable within a stated time on a stated connection"}
+  - {id: accessibility, applies: required, measure: test,        default: "WCAG 2.1 level AA (EN 301 549)"}
+  - {id: performance,   applies: required, measure: measurement, default: "a page usable within a stated time on a stated connection"}
 lens: {name: ux, brief: "{SKILL}/agents/reviewer-ux.md"}

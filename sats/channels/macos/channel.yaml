@@ -8,6 +8,6 @@ step4:
 criteria: "UI criteria on the visible result per surface and state, accessibility labels, light and dark"
 tests: "XCUITest (factory step 60)"
 nfr:
-  - {attribute: accessibility, default: "VoiceOver labels on every control, system text size, light and dark, nothing by colour alone (NAT-13)"}
-  - {attribute: responsiveness, default: "menu bar click to a usable popover below a stated time"}
+  - {id: accessibility, applies: required, measure: test,        default: "VoiceOver labels on every control, system text size, light and dark, nothing by colour alone (NAT-13)"}
+  - {id: performance,   applies: required, measure: measurement, default: "menu bar click to a usable popover below a stated time"}
 lens: {name: ux, brief: "{ENGINE}/sats/channels/macos/reviewer-ux.md"}
