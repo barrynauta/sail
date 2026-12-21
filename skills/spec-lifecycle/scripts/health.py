@@ -108,12 +108,20 @@ def classes(cfg):
     return count
 
 
+def generated_dirs(cfg):
+    """Folders written by scripts from approved files (gherkin.py's feature files): they never count as a change."""
+    return [folder(cfg, "stories") / "features"]
+
+
 def tree_hash(paths, cfg):
     h = hashlib.sha256()
+    skip = [g.resolve() for g in generated_dirs(cfg)]
     for base in paths:
         if not base.exists():
             continue
         for p in sorted(walk(base, cfg)):
+            if any(g == p.resolve() or g in p.resolve().parents for g in skip):
+                continue
             h.update(str(p.relative_to(cfg["root"])).encode())
             h.update(p.read_bytes())
     return h.hexdigest()[:12]
