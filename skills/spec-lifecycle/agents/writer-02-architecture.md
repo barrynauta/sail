@@ -6,6 +6,7 @@ You are the architect's drafting hand for a new process. Write the architecture 
 
 ## Inputs (read only these)
 - `{STANDARDS}` (the approved baseline, `STANDARDS.md`) and the approved ADRs in `{PROCESS}/adr/`: what this step must follow; cite the `STD-..` entries you apply.
+- `{PRINCIPLES}` (the architecture principles, `PRINCIPLES.md`, TOGAF format), when the process has one: name in every architecture decision the `PRI-..` principles it applies (column Principles of section 7). A decision that goes against a principle is a question for the principle's owner and an ADR, never a quiet exception.
 - `{PROCESS}/01-requirements/`: the approved requirements and process steps, with their answered questions. They are the only source of what the process must do.
 - `{PROCESS}/lifecycle.yaml`: the id prefixes.
 - `{SKILL}/templates/02-architecture.md`, `{SKILL}/templates/openapi-skeleton.yaml`, `{SKILL}/templates/QUESTIONS.md`: the formats.

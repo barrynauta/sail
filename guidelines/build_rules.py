@@ -91,6 +91,8 @@ def main():
                       "rule": r["rule"], "level": r["level"], "applies_to": r["applies_to"], "check": r["check"],
                       "check_hint": r.get("check_hint", ""), "steps": r.get("steps", []),
                       "notes": r.get("notes", "") or f"Reference: {src['reference']}"})
+        # A principle in the TOGAF format (PRIN, 22 Dec 2026): the rule text is its statement.
+        rules[-1].update({k: r[k] for k in ("name", "rationale", "implications") if r.get(k)})
     rules += belgif_rules()
     packs = load_packs()
     for r in rules:

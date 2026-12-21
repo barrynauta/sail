@@ -29,7 +29,7 @@ sources:
     title: Definition of Done, an input next to the guidelines
     reference: "the factory's own rules (21 December 2026), after the PSO review of the SAIL deck: a programme's Definition of Done is part of the baseline every step follows, as in Scrum (K. Schwaber, J. Sutherland, The Scrum Guide, 2020: the Definition of Done is a formal description of the state of the increment when it meets the quality measures required). The rule wording is the factory's"
   PRIN:
-    title: Design principles (keep it simple, build only what is asked, configure what varies)
+    title: Design principles of the build (keep it simple, build only what is asked, configure what varies), in the TOGAF format (name, statement = the rule, rationale, implications)
     reference: "the factory's own rules (21 December 2026, Barry); background: KISS (Kelly Johnson, Lockheed Skunk Works); YAGNI (K. Beck, R. Jeffries, Extreme Programming Explained, 1999); the rule of three (M. Fowler, Refactoring, 1999); the twelve-factor app, III Config (https://12factor.net/config); convention over configuration (D. Heinemeier Hansson, Ruby on Rails). The rule wording is the factory's"
   SOA:
     title: Service-oriented design principles and patterns, where MACH and MSV do not already cover them
@@ -274,21 +274,27 @@ rules:
      check_hint: "acceptance.py, item check `all_criteria`.", steps: [40, 70]}
   # ---- PRIN -------------------------------------------------------------------------------
   - {id: PRIN-01, section: Keep it simple, level: MUST, applies_to: [code, config], check: review,
+     name: "Keep it simple", rationale: "Every layer, pattern and indirection has to be read, tested and maintained; complexity without a need only adds cost and places for bugs to hide.", implications: "The code writer chooses the simplest design that meets the criteria and says so in its deviations when it does more; the design review reports a pattern without its problem as a finding.",
      rule: "The build uses the simplest design that meets its criteria, decisions and rules: no layer, framework, pattern or indirection that no criterion, decision or rule needs.",
      check_hint: "Patterns without the recurring problem they solve; wrappers that only forward; layers with one caller; generic engines for one case. A design the decisions ask for is not over-engineering.", steps: [50, 70]}
   - {id: PRIN-02, section: Build only what is asked, level: MUST, applies_to: [code, config], check: review,
+     name: "Build only what is asked", rationale: "Code that no specification asks for is untested by the suite, unknown to the owners and still has to be maintained (YAGNI); in the first Quadrant run the folder backend was built although out of scope.", implications: "Everything public traces to a story, criterion, decision or rule; anything extra is a listed deviation; the spec owners, not the code writer, decide to add scope.",
      rule: "Every public type, command, endpoint, setting and file format of the build traces to a story, a criterion, a decision or a rule; nothing is built for a need that no specification states.",
      check_hint: "Commands, options, settings or endpoints with no criterion or decision; extension points and plugin systems nobody asked for; the code writer lists anything extra as a deviation with its reason.", steps: [50, 70]}
   - {id: PRIN-03, section: Keep it simple, level: SHOULD, applies_to: [code], check: review,
+     name: "An abstraction needs a second use", rationale: "An abstraction made for an expected future use is usually wrong for the use that really comes (the rule of three); it costs now and helps later only by chance.", implications: "An interface, protocol or generic helper comes with a second real use, a test double, or a decision that asks for it; the design review checks single-implementation abstractions.",
      rule: "An abstraction (an interface, protocol, base class or generic helper) is introduced when it has a second real use, or when a decision or rule asks for it (for example a seam for testing or a second backend); not for an expected future use.",
      check_hint: "Protocols or interfaces with one implementation and no test double or decision behind them; generic helpers with one caller.", steps: [50, 70]}
   - {id: PRIN-04, section: Keep it simple, level: SHOULD, applies_to: [code], check: tool,
+     name: "Size is measured", rationale: "A rule nobody measures drifts; a number per criterion makes over-engineering visible and comparable across runs and components.", implications: "Every run reports own lines per criterion in scope (check_size.py); a project may set a target, above which it is a finding; the first baseline is Quadrant run 1 (19.3).",
      rule: "The size of the build is measured against the criteria it implements (own source lines per criterion with a scenario) and compared across runs; above the project's target it is a finding.",
      check_hint: "check_size.py writes report/size.md and size.json; target `quality.loc_per_criterion_max` in build.yaml or project.yaml, without a target the numbers are only reported.", steps: [70]}
   - {id: PRIN-05, section: Configure what varies, level: MUST, applies_to: [code, config], check: review,
+     name: "Configure what varies", rationale: "A value the specifications say varies, kept as a constant, forces a code change and a new build for a setting.", implications: "Such values live in configuration with a documented default; values the specifications fix stay constants (PRIN-02 keeps settings from growing without a need).",
      rule: "A value that the specifications say varies per user, environment or deployment (a setting, a path, a limit, a default list) lives in configuration with a documented default, never as a constant in the code.",
      check_hint: "Settings of the specs hard-coded; environment-specific paths or URLs in the code. A value the specs fix is a constant, not a setting (PRIN-02).", steps: [50, 70]}
   - {id: PRIN-06, section: Configure what varies, level: MUST, applies_to: [code, config], check: review,
+     name: "Convention over configuration", rationale: "A component that needs configuration before it works is harder to install, test and run; sensible defaults make the common case free.", implications: "Every setting has a working default; the build starts and works without a configuration file unless a specification says a setting must be made first.",
      rule: "Every setting has a working default (convention over configuration): the build starts and does its job without any configuration file or setting made by the user, unless a specification says a setting must be made first.",
      check_hint: "A start that fails without a configuration file; settings without a default; defaults that differ from the ones the specs state.", steps: [50, 70]}
   # ---- SOA --------------------------------------------------------------------------------
