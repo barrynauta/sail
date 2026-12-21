@@ -13,6 +13,8 @@ Run: ./factory verify <component> <run-folder> [--results file.json ...]
 """
 import argparse
 import json
+
+import yaml
 import re
 import sys
 from collections import defaultdict
@@ -82,6 +84,24 @@ def regressions(reg_md, decisions):
     return out
 
 
+def run_scope(comp):
+    """(story ids, criterion ids) of build.yaml `scope`: `stories` (a list, or text with the ids up to the first
+    semicolon; empty: the whole spec) and `left_out` (criteria of those stories a person left out of this run,
+    for example criteria that need a later phase, each with its reason in the build profile)."""
+    f = comp / "build.yaml"
+    prof = (yaml.safe_load(f.read_text(encoding="utf-8")) if f.exists() else {}) or {}
+    sc = prof.get("scope") if isinstance(prof.get("scope"), dict) else {}
+    st = sc.get("stories")
+    text = " ".join(map(str, st)) if isinstance(st, list) else str(st or "")
+    stories = set(re.findall(r"\b[A-Z][A-Z0-9]*-\d+\b", text.split(";")[0]))
+    left = set()
+    for item in sc.get("left_out") or []:
+        ids = item.get("criteria") if isinstance(item, dict) else item
+        for c in (ids if isinstance(ids, list) else [ids]):
+            left.add(str(c).replace(" ", "/"))
+    return stories, left
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("component")
@@ -111,6 +131,12 @@ def main():
     # Onboarding R-023); they leave the live count like criteria struck through in Jira.
     retired = {i: d["id"] for d in decisions for i in (d.get("retires") or {})}
     live = [a_["id"] for s in inv["stories"] for a_ in s["acs"] if not a_["struck"] and a_["id"] not in retired]
+    # Run scope (21 Dec 2026, Quadrant run 1): build.yaml `scope.stories` may name the stories a run builds (a list,
+    # or text holding their ids). Criteria of other stories are out of scope: not live for this run, counted apart,
+    # so a phased build is judged on its own phase (run 1 scored 41 % only because the app's 348 criteria counted).
+    in_scope, left_out = run_scope(comp)
+    out_of_scope = [i for i in live if (in_scope and i.split("/")[0] not in in_scope) or i in left_out]
+    live = [i for i in live if i not in set(out_of_scope)]
 
     by = {"ac": defaultdict(list), "decision": defaultdict(list), "rule": defaultdict(list)}
     for s in sc:
@@ -152,6 +178,7 @@ def main():
         "skipped": tot["scenarios"] - tot["passed"] - tot["failed"],
         "criteria_live": len(live),
         "criteria_retired_by_decision": len(retired),
+        "criteria_out_of_scope": len(out_of_scope),
         "criteria_with_a_scenario": sum(1 for v in ac_rows.values() if v["scenarios"]),
         "criteria_all_passing": sum(1 for v in ac_rows.values() if v["scenarios"] and v["passed"] == v["scenarios"]),
         "decisions": len(decisions),
@@ -186,6 +213,7 @@ def main():
     md += ["| Measure | Result |", "|---|---|",
           f"| Scenarios passed | {pct(tot['passed'], tot['scenarios'])}; failed {tot['failed']}, skipped {summary['skipped']} |",
           f"| Criteria retired by a decision | {len(retired)} |",
+          f"| Criteria out of the run's scope (build.yaml scope.stories and scope.left_out) | {len(out_of_scope)} |",
           f"| Live criteria with a scenario | {pct(summary['criteria_with_a_scenario'], len(live))} |",
           f"| Live criteria with all scenarios passing | {pct(summary['criteria_all_passing'], len(live))} |",
           f"| Decisions with a scenario | {pct(summary['decisions_with_a_scenario'], len(decisions))} |",
