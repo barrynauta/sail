@@ -19,7 +19,7 @@ This repository is the **engine**: the steps, their scripts and the briefs for t
 
 ```
 <project>/
-  project.yaml        issue key prefix, Jira and GitLab addresses, CDM paths, reuse catalogue, API conventions, engine path and pinned commit
+  project.yaml        issue key prefix, Jira and GitLab addresses, CDM paths, reuse catalogue, API conventions, engine path and pinned commit, skills pinned from other repositories
   factory             wrapper: ./factory <script> <component> runs the engine script for this project
   guidelines/         the programme's guideline sources, and rules.json from step 11
   cdm/                a frozen snapshot of the data models (step 10) and their inventory (step 12)
@@ -271,6 +271,20 @@ To install, copy or symlink the folder into Claude Code's skills: `ln -s <path>/
 ### Checking a business process: the business-process skill
 
 [`skills/business-process/`](./skills/business-process/SKILL.md) holds the checks for a textual business process: the coverage ones (BP-01 to BP-04), the flow checks (order against the decided states, parties and hand-overs, failure paths, abuse), the severities, the finding format and the rules. Step 22 reads them from there, and a person can use the same skill by hand on one process, the same pattern as the stories skill. For use by hand: `ln -s <path>/spec-factory/skills/business-process ~/.claude/skills/business-process`.
+
+### Skills from other repositories: pinned at a commit
+
+A skill that is not part of the engine can still direct a step, so a project can swap it: the ArchiMate notation for BPMN, for example (`STD-07`). `project.yaml` names it with its repository, its folder there and a full commit (a branch, tag or short id is refused, so the pin cannot move):
+
+```yaml
+skills:
+  archimate:
+    repo: https://github.com/barrynauta/claude-code-skills.git
+    path: archimate
+    commit: f16b9f0a0e96f46c8e5d0a6cbdd468f42a62648f
+```
+
+[`skills_pin.py`](./pipeline/skills_pin.py) fetches exactly that commit into `<project>/.skills/<name>/` with a `PIN.json` (repository, folder, commit, a SHA-256 per file) and checks the copy at every use: a changed file stops the step. `./factory run` fetches and checks the pinned skills before it takes the engine seal, and the seal covers the copies, so no agent can change one during a run (agents may not write in the project folder at all). To take a newer version, change the commit: the next use fetches it. `./factory skills_pin` fetches and lists them, `--check` only checks. The copies can be rebuilt from the pin, so a project can leave `.skills/` out of its own repository. Step 13c uses the archimate skill when it is pinned: its `check_model.py` runs on the generated model and writes `retro/process-model-check.json`.
 
 ## Running it beyond an experiment
 

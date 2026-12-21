@@ -23,6 +23,9 @@ Traceability: every element carries properties: "SAIL retro stories" (RETRO ids)
 name starts with "[SAIL retro]", so it is never mistaken for the canonical model. The canonical model is never
 written: importing, comparing and copying elements over is a person's job in Archi.
 
+When project.yaml pins the archimate skill (skills_pin.py), its check_model.py runs on the XML and writes
+process-model-check.json: references, types and the metamodel errors that are certain.
+
 When Archi is installed, the XML is imported once with Archi's command line (ARCHI, default
 /Applications/Archi.app/Contents/MacOS/Archi) to prove it loads; the result says whether it did.
 
@@ -399,6 +402,31 @@ def main():
     loaded = archi_check(rdir / "process-model.xml")
     n_steps = sum(len(p["steps"]) for p in data["processes"])
     print(f"13c: {len(data['processes'])} processes, {n_steps} steps, {len(problems)} check notes; process-model.xml: {loaded}")
+    print(f"13c: {model_check(rdir / 'process-model.xml', rdir / 'process-model-check.json')}")
+
+
+def model_check(xml_file, out_file):
+    """The notation skill's own checks on the model (21 Dec 2026): the archimate skill, when project.yaml pins it
+    (skills_pin.py). The skill lives outside the engine, so a project can swap it; its check script is run as it is
+    at the pinned commit, after its copy is checked against the pin. The result goes to process-model-check.json."""
+    import skills_pin
+    try:
+        if "archimate" not in skills_pin.pinned():
+            return "archimate skill not pinned in project.yaml: model checks skipped"
+        script = skills_pin.skill_dir("archimate") / "scripts" / "check_model.py"
+    except skills_pin.PinError as e:
+        return f"archimate skill: {e}"
+    if not script.is_file():
+        return "archimate skill has no scripts/check_model.py at its pinned commit: model checks skipped"
+    r = subprocess.run([sys.executable, str(script), str(xml_file), "--json"], capture_output=True, text=True)
+    try:
+        res = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        return f"archimate check_model.py gave no JSON (exit {r.returncode}): {r.stderr.strip()[-300:]}"
+    out_file.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+    errors = [f for f in res.get("findings", []) if f.get("level") == "error"]
+    return (f"archimate checks: {len(errors)} errors, {len(res.get('findings', [])) - len(errors)} warnings "
+            f"({out_file.name})")
 
 
 if __name__ == "__main__":
