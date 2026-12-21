@@ -61,7 +61,7 @@ def main():
     for s in stories:
         story_keys.setdefault(s["key"], []).append(s["file"])
         m = re.match(r"^" + re.escape(pre["story"]) + r"-(\d+)\b", s["title"] or "")
-        if s["title"] and m and f"{pre['story']}-{int(m.group(1))}" != s["key"]:
+        if s["title"] and m and int(m.group(1)) != int(s["key"].rsplit("-", 1)[1]):
             rep.error("ID-STORY", rel(cfg, s["file"]), f"heading names {m.group(0)}, file name says {s['key']}")
     for k, files in story_keys.items():
         if len(files) > 1:
