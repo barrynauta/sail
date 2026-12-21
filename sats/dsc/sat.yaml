@@ -25,7 +25,8 @@ nfr:
   - {attribute: security, default: "OWASP Top 10 and API Security Top 10 as checks on the specifications and the build"}
 
 dod:
-  # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT. A project states
+  # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT, a check right
+  # after delivery (not after a period of use). A project states
   # its own list (project.yaml or lifecycle.yaml `dod`), which replaces this one. Each item says how it is verified:
   #   check: all_criteria       every live criterion passes all its tests; a criterion without a test is not met
   #   check: <acceptance check> regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces
@@ -44,6 +45,7 @@ dod:
   - {id: bugs, item: "All known bugs are fixed or accepted by the product owner", check: person, who: the product owner}
   - {id: docs, item: "User and operator documentation is updated", check: person, who: the product owner}
   - {id: accepted, item: "The product owner accepts the stories", check: person, who: the product owner}
+  - {id: checked_in, item: "Code and documentation are committed and pushed to the shared repository", check: person, who: the architect}
 
 lifecycle:
   # spec-lifecycle steps 1 to 4 (declared; the briefs named here are the skill's existing ones)

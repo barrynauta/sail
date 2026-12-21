@@ -26,7 +26,8 @@ nfr:
   - {attribute: privacy, default: "which data may leave the device, and to whom; nothing by default"}
 
 dod:
-  # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT. A project states
+  # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT, a check right
+  # after delivery (not after a period of use). A project states
   # its own list (project.yaml or lifecycle.yaml `dod`), which replaces this one. Each item says how it is verified:
   #   check: all_criteria       every live criterion passes all its tests; a criterion without a test is not met
   #   check: <acceptance check> regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces
@@ -41,7 +42,8 @@ dod:
   - {id: stack, item: "The build follows the agreed technology stack", check: stack}
   - {id: nfr, item: "The non-functional requirements are met (idle cost, data integrity, time correctness)", check: person, who: the user}
   - {id: bugs, item: "All known bugs are fixed or accepted by the user", check: person, who: the user}
-  - {id: accepted, item: "The user accepts the stories in daily use", check: person, who: the user}
+  - {id: accepted, item: "The user accepts the delivered stories, right after delivery", check: person, who: the user}
+  - {id: checked_in, item: "Code and documentation are committed, and pushed to the shared repository where the project has one", check: person, who: the user}
 
 lifecycle:
   process_steps: user flows (FLOW), with the user and the other programs as actors
