@@ -1121,12 +1121,17 @@ class Run:
         c = self.sh([sys.executable, PIPE / "check_coverage.py", self.comp_name, str(self.dir)], check=False)
         if c.returncode not in (0, 5):
             raise RuntimeError(f"check_coverage.py failed ({c.returncode})\n{c.stdout[-2000:]}\n{c.stderr[-2000:]}")
+        # check_size.py exit 6: own source lines per criterion above build.yaml quality.loc_per_criterion_max (PRIN-04).
+        z = self.sh([sys.executable, PIPE / "check_size.py", self.comp_name, str(self.dir)], check=False)
+        if z.returncode not in (0, 6):
+            raise RuntimeError(f"check_size.py failed ({z.returncode})\n{z.stdout[-2000:]}\n{z.stderr[-2000:]}")
         if self.dry:
             return
         last = lambda p: (p.stdout.strip().splitlines() or [""])[-1]  # noqa: E731
         _, n_if = self.interface_checks("final")
         checks = {"stack": {"ok": s.returncode == 0, "line": last(s)},
                   "coverage": {"ok": c.returncode == 0, "line": last(c)},
+                  "size": {"ok": z.returncode == 0, "line": last(z)},
                   "interfaces": {"ok": n_if == 0, "line": interface_line(n_if, getattr(self, "if_scope", None))}}
         (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
         v = self.sh([sys.executable, PIPE / "acceptance.py", self.comp_name, str(self.dir)], check=False)
