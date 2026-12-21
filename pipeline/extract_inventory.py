@@ -82,9 +82,18 @@ NUMBERED_PROSE = re.compile(r"^#\s+(?P<strike>-)?\s*\**(?P<kw>Given)\b\**\s*(?P<
 SPLIT_PROSE = re.compile(r"[,;]?\s+\b(when|then)\b\s+", re.I)
 
 
+TRACE_LINE = re.compile(r"^\s*(?:Traces to|Needs):\s*\S", re.I)
 JIRA_EMPH = re.compile(r"\{\*\}|\{\{\*\}\}")
 UPPER_KW_EMPH = re.compile(r"(?<![\w*])\*+(GIVEN|WHEN|THEN|AND|BUT)\b\*?")
 INLINE_GIVEN = re.compile(r"^(?P<lead>\*{0,2})(?P<kw>Given|GIVEN)(?P=lead)\s+(?P<rest>.*)$")
+
+
+def inline_scenario(rest):
+    """True when the text after Given holds a whole scenario: a "when" and, after it, a "then".
+    A lone "then" or "when" inside a Given is prose ("its status then shows no timer"), not a
+    clause (Quadrant, 21 Dec 2026: 11 criteria were split at such a word)."""
+    words = [w.lower() for w in SPLIT_PROSE.findall(rest)]
+    return "when" in words and "then" in words[words.index("when") + 1:]
 
 
 def split_inline(line):
@@ -94,7 +103,7 @@ def split_inline(line):
     strike = len(s) > 2 and s.startswith("-") and s.endswith("-")
     core = s[1:-1].strip() if strike else s
     m = INLINE_GIVEN.match(core)
-    if not m or not SPLIT_PROSE.search(m.group("rest")):
+    if not m or not inline_scenario(m.group("rest")):
         return [line]
     parts = SPLIT_PROSE.split("Given " + m.group("rest"))
     out = []
@@ -279,6 +288,11 @@ def parse_story(path):
             cur["clauses"].append({"kw": kw, "text": ctext.strip().rstrip("-").strip(), "struck": is_struck})
             last_kw = kw
             in_list = ctext.rstrip().endswith(":")
+            continue
+        if cur is not None and not cur["clauses"] and TRACE_LINE.match(ln):
+            # "Traces to: FOC-R63, D47" and "Needs: US-04" under a criterion heading: the only trace
+            # links of a story written with the spec-lifecycle skill; keep them for later steps.
+            cur["other_text"].append(ln.strip())
             continue
         if cur is not None and cur["clauses"]:
             if re.match(r"^(?:[-*]|\d+\.)\s+", ln) and in_list:
