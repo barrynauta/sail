@@ -14,8 +14,9 @@ You are the designer's drafting hand. Design the macOS surfaces of a personal ap
 
 1. `SURFACES.md` in the template's format, ending with the table that maps every UI criterion of this channel to the surface and element that satisfies it.
 2. `TEXTS.md` and `texts.json`: every visible text, by key, English only.
-3. `wireframes/`: one low-fidelity SVG per surface and state that matters (grey boxes, real texts), with a README; widgets in each family's real size.
-4. `QUESTIONS.md`: open points with a proposed answer, numbered U1, U2, ..., with an empty Approver column. Where the design shows that an earlier step is wrong, name the step and id.
+3. `tokens.json`: the design tokens of section 7 of the template (STD-14, NAT-19), as a JSON object keyed by token name, each with kind, light and dark value; prefer system values (semantic colours, Dynamic Type styles, SF Symbols).
+4. `wireframes/`: one low-fidelity SVG per surface and state that matters (grey boxes, real texts), with a README; widgets in each family's real size.
+5. `QUESTIONS.md`: open points with a proposed answer, numbered U1, U2, ..., with an empty Approver column. Where the design shows that an earlier step is wrong, name the step and id.
 
 ## Rules
 
