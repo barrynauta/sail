@@ -5,7 +5,7 @@
 approved, no question answered and 14 of 26 requirements rested on internal sources only. This script shows
 those signals side by side, per step, and says "not measured" where it has nothing to read.
 
-  form       the check scripts (check_files, check_ids, check_criteria): errors and warnings in this step's folder
+  form       the check scripts (check_files, check_ids, check_criteria, gherkin --check): errors and warnings in this step's folder
   decided    the Status cell of the step in the process README, and the open questions of the step's
              QUESTIONS.md; blocking ones are those in lifecycle.yaml `blocking_questions` (not marked otherwise)
   grounded   step 1 only: requirements per value of the Class column (public, internal, dictated, ...)
@@ -39,15 +39,15 @@ from counts import questions  # noqa: E402
 
 STEPS = [("01", "requirements", "1 Requirements"), ("02", "architecture", "2 Architecture"),
          ("03", "stories", "3 Stories"), ("04", "ux", "4 UX and UI")]
-CHECKS = ("check_files", "check_ids", "check_criteria")
+CHECKS = ("check_files", "check_ids", "check_criteria", "gherkin")
 NOT = "not measured"
 
 
 def run_checks(cfg, config_arg):
-    """Findings of the three check scripts, each with its 'where' path."""
+    """Findings of the check scripts, each with its 'where' path."""
     out = []
     for c in CHECKS:
-        cmd = [sys.executable, str(HERE / f"{c}.py"), str(cfg["root"]), "--json"]
+        cmd = [sys.executable, str(HERE / f"{c}.py"), str(cfg["root"]), "--json"] + (["--check"] if c == "gherkin" else [])
         if config_arg:
             cmd += ["--config", config_arg]
         p = subprocess.run(cmd, capture_output=True, text=True)

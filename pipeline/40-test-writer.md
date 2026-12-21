@@ -22,6 +22,7 @@ You are the **test writer** of a spec-driven software factory. Write a black-box
 - `input/specs/reference/`, when present: published contracts of neighbours. A change file in `api/` that says "as published" is read together with the published file: test its parameters (paging, filters) and schemas as written there, and build the stubs from both.
 - `input/specs/reference/seed/`, when present: the fixed data the neighbour stubs serve (vocabularies, participants and the like), in the shapes of the published contracts. Build the stubs on it and test against it; do not invent other neighbour data. The component's own store still starts empty: every scenario makes its own data.
 - `input/ids.json`: every story and acceptance criterion with its id, and every operation id.
+- `input/specs/stories/features/`, when present: the specified Gherkin scenarios, one feature file per story, one scenario per acceptance criterion (tag `@AC_<story>_<ACn>`). They are part of the specification and the fixed contract of this suite (engine rule BDD-04): see "Specified scenarios" below.
 - `input/rules.json`: the rules that apply to building (engine and project rules). Test the ones a black-box test can observe: error format, status codes, headers, limits, authentication and authorisation (for example the `OWA-` rules), health and limits (`NFR-04`, `NFR-07`).
 - `input/cdm/`, when present: the conceptual data model, for the domain terms only; the decisions and the glossary win.
 - `input/build.yaml`: the build profile: test harness, how to get tokens, environment variables, ports.
@@ -41,6 +42,16 @@ You are the **test writer** of a spec-driven software factory. Write a black-box
 - `run.sh`: the one entry point the orchestrator uses. `./run.sh api` runs the default API scenarios, `./run.sh store-down` the scenarios that need a backend without its store (at `STORE_DOWN_API_URL` from the build profile), `./run.sh load` the load test; each writes behave JSON (load: its JSON) to `reports/<mode>.json` and sets up its own virtualenv on first use. It exits 0 when the run itself worked, whether scenarios pass or fail. Step 60 adds `./run.sh ui`.
 - `README.md`: how to run, the tags, the environment variables, and how to run the load test.
 - `COVERAGE.md`: a table of every live acceptance criterion (from `ids.json`) with its scenarios, and the criteria with no scenario and why (UI only, not testable from outside, out of scope by a decision). Then every decision with its scenarios, and the decisions with none and why. Then every quality target (`Q` decision) with the scenario or load task that checks it, or why none (`NFR-13`).
+
+### Specified scenarios (engine rule BDD-04)
+
+When `input/specs/stories/features/` holds feature files, they are the core of the suite:
+
+- Copy each one unchanged into `features/specified/`. Never change, reword, split, merge or drop a specified scenario, its steps or its tags. You may add tags on the line above a scenario (decisions, rules, `@negative`, `@wip`), never remove one.
+- Write the step definitions that make them run. Where a step cannot be automated against this build, tag the scenario `@wip` and say why in `COVERAGE.md`; do not rewrite it.
+- Your own scenarios (corner and abuse cases the criteria do not hold, decision-only behaviour, regressions) go in other files under `features/`, never in `features/specified/`.
+- A specified scenario you believe is wrong is a finding for the specification: name it in your final report and in `COVERAGE.md`; keep it as written.
+- After the suite review (step 45) the orchestrator checks that every `@AC_` scenario of `input/specs/stories/features/` is in `work/features/` with the same steps (`gherkin.py --specified ... --compare ...`); a dropped or changed one stops the run.
 
 ### Rules for the suite
 

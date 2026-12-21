@@ -6,7 +6,8 @@ output). They come from three places:
 
   ddd-rules.json        DDD-01 to DDD-15, from ddd.md
   authored-rules.yaml   MACH-, MSV-, OWT- (OWASP Top 10:2025), OWA- (OWASP API Security Top 10 2023),
-                        REUSE- (reuse first), NFR- (measurable quality attributes), SOA- (service design)
+                        REUSE- (reuse first), NFR- (measurable quality attributes), BDD- (stories and Gherkin),
+                        DOD- (Definition of Done), SOA- (service design)
   sources/belgif/       the Belgif REST API guide (Apache 2.0): every [rule#rule-x] block becomes BLG-x
 
 Each rule gets its pack from packs.yaml (core or services, 20 Dec 2026); a project chooses its packs.

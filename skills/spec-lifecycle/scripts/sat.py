@@ -49,6 +49,14 @@ def render(s, cfg):
     md += [f"| {x['attribute']} | {x['default']} | SAT |" for x in s.get("nfr", [])]
     for c, d in s["channel_defs"].items():
         md += [f"| {x['attribute']} | {x['default']} | channel {c} |" for x in d.get("nfr", [])]
+    items, src = (cfg.get("dod"), "lifecycle.yaml") if cfg.get("dod") else (s.get("dod") or [], "SAT")
+    md += ["", "## Definition of Done", "",
+           "Input next to the guidelines (engine rules DOD-01 to DOD-03). Every run is mapped to it, item by item. "
+           "lifecycle.yaml `dod` replaces the SAT's list.", "", "| Item | Verified by | From |", "|---|---|---|"]
+    how = {"all_criteria": "all criteria pass; a criterion without a test is not met", "person": "a person",
+           "none": "not checked by SAIL yet"}
+    md += [f"| {x['item']} | {how.get(x.get('check', 'none'), 'check ' + str(x.get('check')))}"
+           f"{' (' + x['who'] + ')' if x.get('who') else ''} | {src} |" for x in items]
     md += ["", "## Reviewer lenses", "",
            f"- Default: {', '.join(val.get('default_lenses') or lenses.get('default', []))}",
            f"- Full validation: {', '.join(val.get('full_lenses') or lenses.get('full', []))}",

@@ -215,6 +215,10 @@ def tables(text):
 
 AC_HEAD = re.compile(r"^AC\s*(\d+)\b\s*(?:\(([^)]*)\))?")
 CLAUSE = re.compile(r"^\s*(?:[-*]\s+)?(?:#{1,6}\s*)?\**\s*(given|when|then|and|but)\b\s*\**\s*[:,]?\s*(.*?)\s*\\?\s*$", re.I)
+# The story sentence (templates/03-story.md): "**As a** <role>,", "**I want** <goal>,", "**so that** <benefit>."
+FORM = {"as_a": re.compile(r"^\s*\**\s*As an?\b\s*\**\s*(.*?)\s*$", re.I),
+        "i_want": re.compile(r"^\s*\**\s*I want\b\s*\**\s*(.*?)\s*$", re.I),
+        "so_that": re.compile(r"^\s*\**\s*so that\b\s*\**\s*(.*?)\s*$", re.I)}
 MARKER = re.compile(r"^\s*#*\s*\**\s*Acceptance Criteria\s*:?\s*\**\s*:?\s*\\?\s*$", re.I)
 
 
@@ -234,7 +238,8 @@ def parse_story(key, path):
     text = read(path) or ""
     lines = text.splitlines()
     story = {"key": key, "file": path, "title": "", "traces": [], "trace_lines": [], "criteria": [],
-             "priority": None, "independent_test": None, "stray_clauses": []}
+             "priority": None, "independent_test": None, "stray_clauses": [],
+             "as_a": None, "i_want": None, "so_that": None}
     marker = next((i for i, ln in enumerate(lines) if MARKER.match(ln)), None)
     for i, ln in enumerate(lines):
         if i == 0 and ln.startswith("#"):
@@ -242,6 +247,11 @@ def parse_story(key, path):
         m = re.match(r"^\s*[-*]?\s*\**\s*Priority\s*:?\s*\**\s*:?\s*(P\d)", ln, re.I)
         if m:
             story["priority"] = m.group(1).upper()
+        if marker is None or i < marker:
+            for k, rx in FORM.items():
+                fm = rx.match(ln)
+                if fm and story[k] is None and fm.group(1).strip(" ,.*"):
+                    story[k] = fm.group(1).rstrip().rstrip(",").rstrip(".").strip()
         if re.match(r"^\s*[-*]?\s*\**\s*Independent test\s*:?", ln, re.I):
             story["independent_test"] = ln.split(":", 1)[-1].strip(" *")
     cur = None

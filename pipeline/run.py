@@ -535,6 +535,18 @@ class Run:
             with open(rev_dir / "SUITE-REVIEW.md", "a", encoding="utf-8") as f:
                 f.write("\n## Answers of the test writer (45b)\n\n" + ans.strip() + "\n")
             self.mark("review", fix_45b=rec)
+            self.check_specified()
+
+    def check_specified(self):
+        """BDD-04: the suite holds every specified Gherkin scenario of the specification unchanged."""
+        spec = self.dir / "tests/input/specs/stories/features"
+        if not spec.is_dir() or not any(spec.rglob("*.feature")):
+            return
+        c = self.sh([sys.executable, ENGINE / "skills/spec-lifecycle/scripts/gherkin.py", "--specified", str(spec),
+                     "--compare", str(self.dir / "tests/work/features")], check=False)
+        if c.returncode != 0:
+            raise RuntimeError("the suite dropped or changed specified Gherkin scenarios (BDD-04):\n"
+                               f"{c.stdout[-2000:]}\nResume with --from review after the test writer restored them")
 
     def s_stack(self):
         self.sh(["bash", "stack.sh", "up"], cwd=self.dir / "build/work", timeout=1800)

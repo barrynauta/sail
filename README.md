@@ -169,7 +169,16 @@ Everything else goes on the known-issues list, which every run gets, and never d
 - **Four kinds of failure, four routes.** A build bug is fixed and becomes a regression (column `Severity` in REGRESSIONS.md: blocker, major or minor; none means major; only a person sets minor). A test bug is fixed in the suite, with no new build. A spec gap goes to the owners. An environment fault is noted.
 - **Patch, do not regenerate.** A good enough build is the baseline of the cycle. `./factory baseline <component> <baseline-run> <new-run>` copies it, and `./factory run <component> <new-run> --from stack` runs one fix round and the checks again. Generate from scratch only when the specification changes.
 - **Stop rule.** At most 2 patch rounds per cycle. After that a person decides: take the build with its known issues, or escalate the blocker. There is no third round.
+- **Good enough is not done.** Good enough is the bar for a run. Done is what the project's Definition of Done says (next section); the report maps every run to it.
 - **For a replacement, compare with upstream too:** the same tests on both. Onboarding run 6 passes 431 of 436 API scenarios, upstream 3.0.4 passes 217.
+
+## The Definition of Done is an input (21 December 2026)
+
+A programme already has a Definition of Done, and a build is only done when it meets it. Since 21 December 2026 it is an input of SAIL, in the inner ring of the life cycle next to the guidelines, patterns and standards (engine rules DOD-01 to DOD-03 in the `core` pack, after a PSO review of the SAIL deck):
+
+- **Stated per project.** `dod` in project.yaml or lifecycle.yaml: one item per line, each with how it is verified: `all_criteria`, one of the acceptance checks (regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces), `person` with `who`, or `none` (not checked by SAIL yet). Without a project list, the default list of the project's SAT applies (`dod` in `sats/<id>/sat.yaml`); SAT.md shows the list that applies.
+- **Mapped every run.** `pipeline/acceptance.py` adds a Definition of Done table to `report/acceptance.md` (and `dod` to `acceptance.json`): met, not met, not measured, to confirm by a person, or not checked. The table never changes the verdict, so the bar of the cycle stays frozen; it shows the distance between good enough and done.
+- **Untested is not met.** For the Definition of Done a criterion without a test counts as not met (DOD-03). A run can pass 100 % of its tested criteria and still not meet this item.
 
 First baselines, judged on 10 December 2026: Off-boarding run 7, Onboarding run 6 and Schema Manager run 2 are GOOD ENOUGH. Schema Manager is close to the line (91.0 % of the tested criteria). Off-boarding run 8 (13 December 2026) meets every check, blocking and observed (208 of 208 criteria, 0 unstable, stack 46 of 46, held-out 54 of 54), as factory plus operator: 13 hand fixes, 2 of them taken over by the factory. Schema Manager run 3 (13 December 2026) passes 183 of 183 tested criteria, 0 unstable, stack 43 of 43, interfaces 0 errors, as factory plus operator: 5 hand fixes, 1 taken over. Its fix round first lowered the criteria from 161 to 148 (an `aria-label` broke the suite's row lookup), and nothing in the engine stopped that yet: a fix round that lowers the passing criteria should be flagged or rolled back.
 
@@ -195,7 +204,7 @@ The idea of several workflows behind one confirmed entry point comes from the AI
 
 ![The software life cycle as seven numbered steps around the spec, inside a ring of guidelines and a ring of governance](./docs/lifecycle.svg)
 
-The factory is one way to work on the spec in the centre of the software life cycle. Steps 1 to 4 are its input, steps 5 and 6 its output, and what a run learns goes back into the spec as decisions. The inner ring holds the approved baseline every step follows: guidelines (API, coding, data modelling with the conceptual data model, CDM), patterns, standards, methods and policies, kept as one list and changed only through an architecture decision record (ADR); the `spec-lifecycle` skill has templates for both (`STANDARDS.md`, `ADR.md`). In the factory the guidelines become numbered rules (step 11). The outer ring is the governance around all of it: contracting, sovereignty, security, research and project management. The factory does not cover the outer ring; an organisation that uses it does.
+The factory is one way to work on the spec in the centre of the software life cycle. Steps 1 to 4 are its input, steps 5 and 6 its output, and what a run learns goes back into the spec as decisions. The inner ring holds the approved baseline every step follows: guidelines (API, coding, data modelling with the conceptual data model, CDM), patterns, standards, methods and policies, and the Definition of Done every result is checked against, kept as one list and changed only through an architecture decision record (ADR); the `spec-lifecycle` skill has templates for both (`STANDARDS.md`, `ADR.md`). In the factory the guidelines become numbered rules (step 11). The outer ring is the governance around all of it: contracting, sovereignty, security, research and project management. The factory does not cover the outer ring; an organisation that uses it does.
 
 User stories and acceptance criteria are one step: a story is not ready without its criteria, and both have the same owner. Earlier versions counted them as two steps, eight in all.
 
@@ -215,7 +224,7 @@ Code is one step of seven. Most of the factory's work happens before the code: c
 
 ### How much AI does in the governance ring
 
-![Inner ring of guidelines, set up once by people; outer ring of governance with the share of AI per dimension: contracting none, sovereignty none, project management still to assess, security partly (evidence and triage), research mostly (people validate)](./docs/ai-share-governance.svg)
+![Inner ring of guidelines, patterns and the Definition of Done, set up once by people; outer ring of governance with the share of AI per dimension: contracting none, sovereignty none, project management still to assess, security partly (evidence and triage), research mostly (people validate)](./docs/ai-share-governance.svg)
 
 The inner ring, the guidelines and patterns, is set up once by people and upgraded now and then; AI uses it as input to check every step, so there is little AI work in the ring itself. In the outer ring the share differs per dimension: contracting and sovereignty stay with people (people choose the level of sovereignty per type of data), project management is still to assess because no personal or contract data may go in, AI gathers evidence and triages findings for security, and AI does most of the research while people validate. All of it stays a human responsibility: AI gathers and drafts, a person decides and signs.
 

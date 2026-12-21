@@ -100,6 +100,17 @@ def sat_step(n, the_sat=None):
     return int(n) in [int(x) for x in (s.get("factory") or {}).get("steps", [])]
 
 
+def dod(the_sat=None):
+    """The project's Definition of Done (engine rule DOD-01): project.yaml `dod`, else its SAT's `dod` list.
+    Each item: {id, item, check, who?}; see sats/dsc/sat.yaml for the check values."""
+    if CFG.get("dod"):
+        return list(CFG["dod"])
+    try:
+        s = the_sat or sat()
+    except SystemExit:
+        return []
+    return list(s.get("dod") or [])
+
 def skip_unless_sat_step(n, what):
     """For the scripts of one factory step: stop quietly (exit 0) when the SAT does not run that step."""
     s = sat()

@@ -7,8 +7,8 @@
 packs:
   core:
     title: Rules for any kind of solution
-    what: one domain language, OWASP Top 10 as checks on specifications, reuse first, measurable quality attributes
-    prefixes: [DDD, OWT, REUSE, NFR]
+    what: one domain language, OWASP Top 10 as checks on specifications, reuse first, measurable quality attributes, stories with executable Gherkin specifications, a stated Definition of Done
+    prefixes: [DDD, OWT, REUSE, NFR, BDD, DOD]
   services:
     title: Rules for service-based solutions
     what: microservices, MACH, REST APIs and their style guide, OWASP API Security, service design, containers and operations of a service

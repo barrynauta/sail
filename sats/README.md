@@ -11,3 +11,7 @@ Every project names its SAT (`sat`) and channels (`channels`) in `project.yaml` 
 |---|---|---|---|
 | `dsc` | Data Space Component SAT | Simpl-Open components, DOME Bridge | `web` |
 | `pna` | Personal App SAT | Focus app v2 and other personal apps | `macos`, `cli` |
+
+## Definition of Done
+
+Every `sat.yaml` has a `dod` list with the default Definition of Done of its type (rules DOD-01 to DOD-03). Fill it in per project: `dod` in project.yaml or lifecycle.yaml replaces the SAT's list. Check values: `all_criteria`, an acceptance check (regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces), `person` with `who`, or `none`.
