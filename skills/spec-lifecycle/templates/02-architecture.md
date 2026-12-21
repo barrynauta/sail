@@ -61,13 +61,13 @@ Security (authentication, roles per operation), errors (one format, see the Open
 
 ## 7. Architecture decisions
 
-Level: the lowest specification level that holds the decision (bp-overview, bp-detailed, l1, story, contract, nfr, design, glossary). Rules: the guideline rule ids it follows or departs from.
+Level: the lowest specification level that holds the decision (bp-overview, bp-detailed, l1, story, contract, nfr, design, glossary). Principles: the architecture principles it applies (`PRI-..` of PRINCIPLES.md). Rules: the guideline rule ids it follows or departs from.
 
-| Id | Decision | Alternatives considered | Level | Rules | Requirements |
-|---|---|---|---|---|---|
-| AD-01 | A new Loan service owns loans; the catalogue keeps owning items. | Loans inside the catalogue service | design | (rule ids, for example the MSV and DDD rules) | LIB-R01 |
-| AD-02 | The loan period is one setting per library, 21 days by default. | A period per item type | l1 | none | LIB-R01, A2 |
-| AD-03 | Errors use one problem format (RFC 9457), media type application/problem+json. | Per-endpoint error bodies | contract | (the error format rule of the API guidelines) | all |
+| Id | Decision | Alternatives considered | Level | Principles | Rules | Requirements |
+|---|---|---|---|---|---|---|
+| AD-01 | A new Loan service owns loans; the catalogue keeps owning items. | Loans inside the catalogue service | design | PRI-03 | (rule ids, for example the MSV and DDD rules) | LIB-R01 |
+| AD-02 | The loan period is one setting per library, 21 days by default. | A period per item type | l1 | PRI-01 | none | LIB-R01, A2 |
+| AD-03 | Errors use one problem format (RFC 9457), media type application/problem+json. | Per-endpoint error bodies | contract | PRI-05 | (the error format rule of the API guidelines) | all |
 
 ## 8. Known limits
 

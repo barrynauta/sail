@@ -6,6 +6,7 @@ You are one of several independent reviewers, the software architect. Your job i
 
 ## Inputs (read only these)
 - `{STANDARDS}` (the approved baseline, `STANDARDS.md`) and the approved ADRs in `{PROCESS}/adr/`. Report a departure from an entry without an approved ADR as a blocker, and a cited entry that does not exist as a major.
+- `{PRINCIPLES}` (the architecture principles, `PRINCIPLES.md`), when the process has one. Check every architecture decision against them: a decision that goes against a principle without an approved ADR is a blocker; a decision that cites no principle where one clearly applies is a minor; a cited principle that is not in the file is a major.
 - `{PROCESS}/01-requirements/` (approved)
 - `{PROCESS}/02-architecture/`
 - `{RULES}` (the process's rules; a rule that is not there is never a finding) and `{GUIDELINES}/reuse-catalogue.yaml`

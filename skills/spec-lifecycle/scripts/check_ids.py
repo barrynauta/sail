@@ -14,6 +14,9 @@ What it checks:
   COV-OP   an OpenAPI operation that no criterion covers
   COV-CODE a response code of an operation that no criterion covering that operation names
   COV-EXC  an exception in lifecycle.yaml (coverage_exceptions) that is not needed any more (warning)
+  PR-UNRES a principle id (PRI-..) cited in the steps that is not in the principles file (lifecycle.yaml
+           `principles`, default PRINCIPLES.md; only when that file exists)
+  PR-UNUSED a principle of the principles file that no architecture decision of step 2 cites (warning)
 
 A criterion covers an operation when its "Traces to" names the operationId, when its story's
 "Traces to" names it, or when its text names the method and path (POST /loans/{loanId}/returns).
@@ -45,6 +48,34 @@ OWNERS = {"requirement": "requirements", "process_step": "requirements", "decisi
 def coverage_sections(cfg):
     """Line ranges of sections named coverage or trace, where tables repeat ids on purpose."""
     return re.compile(r"^#{1,6}\s.*\b(coverage|covered|covers|trace|traces|traceability|index)\b", re.I)
+
+
+PRI = re.compile(r"\bPRI-\d+\b")
+
+
+def check_principles(cfg, rep):
+    """Architecture principles (22 Dec 2026): cited ids must exist; every principle should be applied in step 2."""
+    f = cfg["root"] / (cfg.get("principles") or "PRINCIPLES.md")
+    if not f.exists():
+        return 0
+    defined = set()
+    for ln in read(f).splitlines():
+        m = re.match(r"^\|\s*(PRI-\d+)\s*\|", ln) or re.match(r"^#+\s*(PRI-\d+)\b", ln)
+        if m:
+            defined.add(m.group(1))
+    cited_arch = set()
+    for path in walk(cfg["root"], cfg, (".md",)):
+        if path.resolve() == f.resolve():
+            continue
+        text = read(path)
+        for i in sorted(set(PRI.findall(text))):
+            if i not in defined:
+                rep.error("PR-UNRES", rel(cfg, path), f"{i} is not in {f.name}")
+        if folder(cfg, "architecture") in path.parents:
+            cited_arch |= set(PRI.findall(text))
+    for i in sorted(defined - cited_arch):
+        rep.warn("PR-UNUSED", f.name, f"{i}: no architecture decision of step 2 cites it")
+    return len(defined)
 
 
 def main():
@@ -171,7 +202,10 @@ def main():
         if k not in used_exc:
             rep.warn("COV-EXC", "lifecycle.yaml", f"coverage exception {k} is not needed")
 
+    n_pri = check_principles(cfg, rep)
+
     info = {
+        "principles": n_pri,
         "root": str(cfg["root"]),
         "requirements": len(defs["requirement"]), "process steps": len(defs["process_step"]),
         "decisions": len(defs["decision"]), "interfaces": len(defs["interface"]),

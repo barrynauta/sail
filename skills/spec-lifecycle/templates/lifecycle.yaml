@@ -19,6 +19,7 @@ prefixes:                         # how ids look; a prefix, an optional - or ., 
 question_letters: [Q, A, S, C, U, V, O]
 
 standards: STANDARDS.md          # the approved baseline (inner ring); may point to a programme-wide file
+principles: PRINCIPLES.md        # architecture principles, TOGAF format (inner ring); optional, may point to a programme-wide file
 adr_folder: adr                   # architecture decision records, template ../templates/ADR.md, ids ADR-001
 
 folders:
