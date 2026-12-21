@@ -1639,6 +1639,61 @@
   "pack": "core"
  },
  {
+  "id": "DOD-01",
+  "source": "authored-rules.yaml#Definition of Done",
+  "quote": "The project states its Definition of Done as an input, next to the guidelines: one item per line, each saying how it is verified (by a SAIL check, by a person, or not yet). Without a project list, the default list of its SAT applies.",
+  "rule": "The project states its Definition of Done as an input, next to the guidelines: one item per line, each saying how it is verified (by a SAIL check, by a person, or not yet). Without a project list, the default list of its SAT applies.",
+  "level": "MUST",
+  "applies_to": [
+   "process",
+   "docs"
+  ],
+  "check": "review",
+  "check_hint": "project.yaml or lifecycle.yaml `dod`, else the SAT's `dod` (sats/<id>/sat.yaml); SAT.md shows the list that applies.",
+  "steps": [
+   11,
+   30
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026), after the PSO review of the SAIL deck: a programme's Definition of Done is part of the baseline every step follows, as in Scrum (K. Schwaber, J. Sutherland, The Scrum Guide, 2020: the Definition of Done is a formal description of the state of the increment when it meets the quality measures required). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "DOD-02",
+  "source": "authored-rules.yaml#Definition of Done",
+  "quote": "Every run's report maps the run to each Definition of Done item: met, not met, not measured, to confirm by a person, or not checked by SAIL. Good enough is the bar for a run; done is what the Definition of Done says.",
+  "rule": "Every run's report maps the run to each Definition of Done item: met, not met, not measured, to confirm by a person, or not checked by SAIL. Good enough is the bar for a run; done is what the Definition of Done says.",
+  "level": "MUST",
+  "applies_to": [
+   "process",
+   "tests"
+  ],
+  "check": "tool",
+  "check_hint": "acceptance.py writes the Definition of Done table in report/acceptance.md and `dod` in report/acceptance.json; the table never changes the verdict.",
+  "steps": [
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026), after the PSO review of the SAIL deck: a programme's Definition of Done is part of the baseline every step follows, as in Scrum (K. Schwaber, J. Sutherland, The Scrum Guide, 2020: the Definition of Done is a formal description of the state of the increment when it meets the quality measures required). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
+  "id": "DOD-03",
+  "source": "authored-rules.yaml#Definition of Done",
+  "quote": "For the Definition of Done an acceptance criterion without a test counts as not met, and the report gives the number of criteria without a test next to the pass rate.",
+  "rule": "For the Definition of Done an acceptance criterion without a test counts as not met, and the report gives the number of criteria without a test next to the pass rate.",
+  "level": "MUST",
+  "applies_to": [
+   "tests"
+  ],
+  "check": "tool",
+  "check_hint": "acceptance.py, item check `all_criteria`.",
+  "steps": [
+   40,
+   70
+  ],
+  "notes": "Reference: the factory's own rules (21 December 2026), after the PSO review of the SAIL deck: a programme's Definition of Done is part of the baseline every step follows, as in Scrum (K. Schwaber, J. Sutherland, The Scrum Guide, 2020: the Definition of Done is a formal description of the state of the increment when it meets the quality measures required). The rule wording is the factory's",
+  "pack": "core"
+ },
+ {
   "id": "SOA-01",
   "source": "authored-rules.yaml#Service abstraction",
   "quote": "The contract exposes only what consumers need: no implementation details such as the store technology, internal ids, internal states, framework names or class names.",

@@ -24,6 +24,27 @@ nfr:
   - {attribute: operability, default: "health and readiness, graceful shutdown, structured logs with a correlation id, metrics per operation"}
   - {attribute: security, default: "OWASP Top 10 and API Security Top 10 as checks on the specifications and the build"}
 
+dod:
+  # Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the defaults of this SAT. A project states
+  # its own list (project.yaml or lifecycle.yaml `dod`), which replaces this one. Each item says how it is verified:
+  #   check: all_criteria       every live criterion passes all its tests; a criterion without a test is not met
+  #   check: <acceptance check> regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces
+  #   check: person             a person confirms it (named in `who`)
+  #   check: none               not checked by SAIL yet
+  # acceptance.py maps every run to these items (report/acceptance.md, "Definition of Done"); the table never
+  # changes the good enough verdict.
+  - {id: criteria, item: "Every acceptance criterion of the story is met", check: all_criteria}
+  - {id: regressions, item: "No known bug comes back", check: regressions}
+  - {id: robustness, item: "Fuzzing the API causes no server error", check: server_errors}
+  - {id: security, item: "No critical or high vulnerability is left in the code or its dependencies", check: security}
+  - {id: quality_gate, item: "Static code analysis passes the agreed quality gate", check: none}
+  - {id: unit_tests, item: "Unit tests cover positive, negative and corner cases; own line coverage meets the target", check: coverage}
+  - {id: stack, item: "The build follows the agreed technology stack", check: stack}
+  - {id: nfr, item: "The non-functional requirements, accessibility included, are met", check: person, who: the architect}
+  - {id: bugs, item: "All known bugs are fixed or accepted by the product owner", check: person, who: the product owner}
+  - {id: docs, item: "User and operator documentation is updated", check: person, who: the product owner}
+  - {id: accepted, item: "The product owner accepts the stories", check: person, who: the product owner}
+
 lifecycle:
   # spec-lifecycle steps 1 to 4 (declared; the briefs named here are the skill's existing ones)
   process_steps: business processes (BP), with roles as actors

@@ -43,6 +43,11 @@ Blocking checks it knows:
                  have (report/checks.json, from stub_lint.py and outbound_check.py; 13 Dec 2026, observed in the
                  cycle of 10 Dec 2026)
 
+The Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the report also maps the run to every
+item of the project's Definition of Done (project.yaml `dod`, else its SAT's), item by item: met, NOT MET, not
+measured, to confirm by a person, or not checked by SAIL. A criterion without a test counts as not met there.
+The table never changes the verdict: good enough is the bar for a run, done is what the Definition of Done says.
+
 Reads report/verification.json, report/fuzz.json, report/checks.json, report/OPERATOR-PATCH.md and the
 regression register.
 Writes report/acceptance.json and report/acceptance.md.
@@ -85,6 +90,28 @@ def severities(reg_md):
             sev = cells[col].lower() if col is not None and col < len(cells) and cells[col] else "major"
             out[m.group(1)] = sev
     return out
+
+
+def dod_rows(items, res, s):
+    """Map each Definition of Done item to the run: (id, item, result, detail). res: check -> (met, text);
+    s: the verification summary. Pure, for the tests."""
+    rows = []
+    live, allp = s.get("criteria_live", 0), s.get("criteria_all_passing", 0)
+    untested = live - s.get("criteria_with_a_scenario", 0)
+    for it in items:
+        c = it.get("check", "none")
+        if c == "all_criteria":
+            met = None if not live else allp == live
+            rows.append((it["id"], it["item"], met, f"{allp} of {live} live criteria pass all their tests; "
+                         f"{untested} have no test and count as not met"))
+        elif c in KNOWN:
+            met, text = res.get(c, (None, "not measured"))
+            rows.append((it["id"], it["item"], met, f"from check {c}: {text}"))
+        elif c == "person":
+            rows.append((it["id"], it["item"], "person", f"to confirm by {it.get('who', 'a person')}"))
+        else:
+            rows.append((it["id"], it["item"], "none", "not checked by SAIL yet"))
+    return rows
 
 
 def load(p):
@@ -147,12 +174,21 @@ def main():
     else:
         verdict = "GOOD ENOUGH"
 
+    try:
+        from project import dod
+        dod_items = dod()
+    except Exception:  # a project without a SAT still gets its verdict
+        dod_items = []
+    drows = dod_rows(dod_items, res, s)
+
     ops = operator_fixes.summary(run)
     out = {"verdict": verdict, "made_by": operator_fixes.made_by(ops),
            "operator": {k: v for k, v in ops.items() if k != "rows"}, "bar": b, "checks": {k: {"blocking": k in block, "met": v[0], "detail": v[1]}
                                                     for k, v in res.items()},
            "known_issues": {"failed_scenarios": len(failed_scen), "observed_checks_not_met": observed_issues,
-                            "regressions_of_lower_severity": low}}
+                            "regressions_of_lower_severity": low},
+           "dod": [{"id": i, "item": it, "result": {True: "met", False: "not met", None: "not measured"}.get(m, m),
+                    "detail": d} for i, it, m, d in drows]}
     (rep / "acceptance.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     mark = {True: "met", False: "NOT MET", None: "not measured"}
     md = [f"# Acceptance: {comp}, {run.name}", "",
@@ -165,6 +201,13 @@ def main():
           "Questions for the owners never decide.", "",
           "| Check | Blocking | Result | Detail |", "|---|---|---|---|"]
     md += [f"| {k} | {'yes' if k in block else 'observed'} | {mark[v[0]]} | {v[1]} |" for k, v in res.items()]
+    if drows:
+        dmark = {True: "met", False: "NOT MET", None: "not measured", "person": "to confirm", "none": "not checked"}
+        md += ["", "## Definition of Done", "",
+               "Each item of the project's Definition of Done (rules DOD-01 to DOD-03). This table never changes the "
+               "verdict: good enough is the bar for a run, done is what the Definition of Done says.", "",
+               "| Item | Result | Detail |", "|---|---|---|"]
+        md += [f"| {it} | {dmark[m]} | {d} |" for _, it, m, d in drows]
     md += ["", "## Known issues", ""]
     if failed_scen:
         md += [f"Failed scenarios ({len(failed_scen)}), to sort into build bug, test bug, spec gap or environment "

@@ -25,6 +25,9 @@ sources:
   BDD:
     title: Stories and executable specifications (behaviour-driven development)
     reference: "M. Cohn, User Stories Applied (2004, the As a / I want / so that form, after Connextra); G. Adzic, Specification by Example (2011); the Gherkin reference, https://cucumber.io/docs/gherkin/reference/ . The rule wording is the factory's"
+  DOD:
+    title: Definition of Done, an input next to the guidelines
+    reference: "the factory's own rules (21 December 2026), after the PSO review of the SAIL deck: a programme's Definition of Done is part of the baseline every step follows, as in Scrum (K. Schwaber, J. Sutherland, The Scrum Guide, 2020: the Definition of Done is a formal description of the state of the increment when it meets the quality measures required). The rule wording is the factory's"
   SOA:
     title: Service-oriented design principles and patterns, where MACH and MSV do not already cover them
     reference: "T. Erl, SOA Principles of Service Design (2007) and SOA Design Patterns (2009). Principles already covered elsewhere are not repeated: standardised contract (MACH-03, MACH-05), loose coupling (MACH-02), statelessness (MACH-06), reusability of components (REUSE-). The rule wording is the factory's"
@@ -256,6 +259,16 @@ rules:
   - {id: BDD-04, section: Executable specifications, level: MUST, applies_to: [tests], check: tool,
      rule: "The test suite runs every specified scenario unchanged: it may add scenarios and tags, never change or drop a specified one; a scenario that cannot run yet is tagged @wip with the reason.",
      check_hint: "gherkin.py --specified ... --compare ... after step 45 (GH-DROPPED, GH-CHANGED); the orchestrator stops the run on an error.", steps: [40, 45, 70]}
+  # ---- DOD --------------------------------------------------------------------------------
+  - {id: DOD-01, section: Definition of Done, level: MUST, applies_to: [process, docs], check: review,
+     rule: "The project states its Definition of Done as an input, next to the guidelines: one item per line, each saying how it is verified (by a SAIL check, by a person, or not yet). Without a project list, the default list of its SAT applies.",
+     check_hint: "project.yaml or lifecycle.yaml `dod`, else the SAT's `dod` (sats/<id>/sat.yaml); SAT.md shows the list that applies.", steps: [11, 30]}
+  - {id: DOD-02, section: Definition of Done, level: MUST, applies_to: [process, tests], check: tool,
+     rule: "Every run's report maps the run to each Definition of Done item: met, not met, not measured, to confirm by a person, or not checked by SAIL. Good enough is the bar for a run; done is what the Definition of Done says.",
+     check_hint: "acceptance.py writes the Definition of Done table in report/acceptance.md and `dod` in report/acceptance.json; the table never changes the verdict.", steps: [70]}
+  - {id: DOD-03, section: Definition of Done, level: MUST, applies_to: [tests], check: tool,
+     rule: "For the Definition of Done an acceptance criterion without a test counts as not met, and the report gives the number of criteria without a test next to the pass rate.",
+     check_hint: "acceptance.py, item check `all_criteria`.", steps: [40, 70]}
   # ---- SOA --------------------------------------------------------------------------------
   - {id: SOA-01, section: Service abstraction, level: MUST, applies_to: [api-spec], check: review,
      rule: "The contract exposes only what consumers need: no implementation details such as the store technology, internal ids, internal states, framework names or class names.",
