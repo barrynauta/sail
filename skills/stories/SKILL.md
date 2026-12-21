@@ -16,7 +16,7 @@ Each role is a separate file, and a role never sees the reasoning of another. Lo
 | Role | File | Status |
 |---|---|---|
 | Validate: find what is wrong or open, with evidence and a question; never fix | [`validate.md`](./validate.md) | ready |
-| Complete: draft missing criteria and rewrite unclear ones | `complete.md` | planned |
+| Complete: draft missing criteria and rewrite unclear ones; holds the one copy of how to write a criterion | [`complete.md`](./complete.md) | ready |
 
 The split is on purpose. Whoever completes a story does not validate it: run the validation in a fresh context that never saw the completion. This is the same separation SAIL keeps between its writers and its reviewers.
 
@@ -27,6 +27,8 @@ The split is on purpose. Whoever completes a story does not validate it: run the
 3. Mechanical checks (the AC-S and AC-W codes): inside a SAIL component, run `python3 {ENGINE}/pipeline/check_acs.py <component>` (it needs the step 12 inventory). On a loose story, apply the table yourself.
 4. Judgement checks (the AC-C codes): apply them as `validate.md` says, and write the findings in its format, in a file or in the chat.
 
+To complete stories by hand: read [`complete.md`](./complete.md), give it the stories, the inputs above and the validator's findings, and take its change list and questions to the product owner. Then validate the result in a new session that never saw the completion.
+
 ## Inside SAIL
 
-Step 20 ([`{ENGINE}/pipeline/20-validate-acs.md`](../../pipeline/20-validate-acs.md)) keeps only what belongs to a run: which files the agent reads and writes, the gate, and the review layout. The checks, the severities, the finding format and the rules come from `validate.md`. The engine seal covers this folder, so no agent in a run can change it.
+Step 20 ([`{ENGINE}/pipeline/20-validate-acs.md`](../../pipeline/20-validate-acs.md)) keeps only what belongs to a run: which files the agent reads and writes, the gate, and the review layout. The checks, the severities, the finding format and the rules come from `validate.md`. The step 3 writer of the spec-lifecycle skill writes its criteria by the rules in `complete.md`. The engine seal covers this folder, so no agent in a run can change it.

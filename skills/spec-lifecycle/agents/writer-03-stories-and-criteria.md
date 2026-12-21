@@ -33,11 +33,8 @@ You are the product owner's drafting hand. Write the user stories of a new proce
 
 ## Pass 2: the criteria
 
-5. In each story file, after `Acceptance Criteria:`, numbered criteria in the template's format: a line `**AC<n> (main)**` or `**AC<n> (corner)**`, a line `Traces to:` with the ids it checks (requirements, decisions, operationId, question ids), then one clause per line: `**Given**`, `**When**`, `**Then**`, `**And**`. Every line of a criterion except the last ends in two spaces, so it renders line by line; never `# GIVEN` and never a line-end backslash. One behaviour per criterion, one action in the When part.
-   - `main`: what the product owner dictates: the outcome of the story, its business rule, each failure exit named in the process.
-   - `corner`: what AI adds: boundaries, concurrency, retries, malformed input, partial failure, rights, idempotency.
-6. Criteria are testable as written: name the status code and problem type for API outcomes (as the OpenAPI and its error format say), the exact state and field values, and for UI stories the visible result in words. Screen texts are step 4; refer to them by role ("the confirmation text"), never with invented wording.
-6. Every operation of the OpenAPI and every response code it lists is covered by at least one criterion, or listed in the README as not covered with the reason.
+5. In each story file, after `Acceptance Criteria:`, write the numbered criteria by the rules in `{SKILL}/../stories/complete.md`, section "How to write a criterion": format, one behaviour per criterion, main and corner, testability, coverage, numbering. That section is the one copy of these rules; `{SKILL}/templates/03-story.md` shows an example. Read only that section of the file: the rest is the completer's role for existing stories. You write the main criteria from the dictation and add the corner cases yourself.
+6. What the criteria deliberately do not cover (an operation or a response code), list in the README with the reason.
 
 ## Pass 3: the Gherkin features
 
