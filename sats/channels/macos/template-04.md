@@ -32,7 +32,21 @@ How each surface is reached and left; one mermaid diagram.
 
 Shared patterns, P1, P2, ...: undo instead of confirm where the platform does so, a destructive action, an outside change, a running timer, drag and drop.
 
-## 7. UI criteria mapping
+## 7. Design tokens
+
+The look of the app, in `tokens.json` next to this file (STD-14, NAT-19). The code uses these names only. Prefer system values (semantic colours, Dynamic Type styles, SF Symbols) and name them here, so the look follows the system and still stays the same from build to build.
+
+| Token | Kind | Light | Dark | Used for |
+|---|---|---|---|---|
+| color.accent | colour | system accent | system accent | selection, primary action |
+| type.body | type style | .body | .body | task titles |
+| space.m | spacing | 8 pt | 8 pt | gap between rows |
+| radius.card | corner radius | 8 pt | 8 pt | cards, quadrants |
+| icon.done | icon | checkmark.circle | checkmark.circle | done control |
+
+Reference screenshots (STD-15, NAT-20) are made in step 6, one per surface and state of section 2, in light and dark, after the first build whose look the designer approves.
+
+## 8. UI criteria mapping
 
 | Criterion | Surface and element |
 |---|---|
