@@ -38,9 +38,10 @@ Severity:
 ## What to do
 
 1. Triage the coverage hits first. Say for each whether it is `real` (a finding of its own or part of one of yours) or `harmless` (and why, in a few words). Harmless hits do not go into the findings.
-2. Walk the process once, step by step, and apply order and states, parties and hand-overs, failure paths and abuse to each step.
-3. Do not repeat findings that earlier checks on the same specs already made (on the criteria, the API, the domain language); refer to them by id.
-4. Write each finding once, at the right level: a process step or requirement id, a story key, or `cross` with the ids involved.
+2. Walk the process once, step by step, and apply order and states, and parties and hand-overs, to each step.
+3. Failure paths and abuse get their own pass over every step, against the rules they name (MSV-08, OWT-A10, OWA-API6, OWT-A06). A decision that covers a step closes it only if it says the outcome for every party involved; name that decision in the review. Where the process and the decision say different things about a failure, that is a finding.
+4. Do not repeat findings that earlier checks on the same specs already made (on the criteria, the API, the domain language); refer to them by id.
+5. Write each finding once, at the right level: a process step or requirement id, a story key, or `cross` with the ids involved.
 
 ## Finding format
 
@@ -51,7 +52,7 @@ Severity:
  "from_22a": ["BA-003"], "see": ["F-012", "D-04"]}
 ```
 
-`rule` is an engine rule id, one of `BP-01` to `BP-04`, or `FLOW` for order and hand-over points. `options` only when there are readings to choose from. `from_22a` lists the coverage hits (their BA- ids in `bp-checks.json`) this finding confirms, if any. `see` lists related findings and decisions (F-, P-, D- and decision ids), if any.
+`rule` is the engine rule id when the finding rests on one (MSV-03, MSV-06, MSV-08, OWT-A06, OWT-A10, OWA-API6), one of `BP-01` to `BP-04` for a coverage gap, or `FLOW` only for an order or hand-over point that no rule names. `options` only when there are readings to choose from. `from_22a` lists the coverage hits (their BA- ids in `bp-checks.json`) this finding confirms, if any. `see` lists related findings and decisions (F-, P-, D- and decision ids), if any.
 
 ## Rules
 
