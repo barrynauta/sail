@@ -117,6 +117,16 @@ def dod_rows(items, res, s):
     return rows
 
 
+def criteria_check(s, minimum):
+    """(met, detail) for the criteria bar. The exact share decides, not the rounded one shown: 566 of 629 is
+    89.98 %, shown as 90.0 %, and below a 90 % bar (Quadrant run 2b)."""
+    withsc, allp = s.get("criteria_with_a_scenario", 0), s.get("criteria_all_passing", 0)
+    share = 100 * allp / withsc if withsc else 0.0
+    return (share >= minimum, f"{allp} of {withsc} live criteria with a scenario pass all their scenarios "
+                              f"({round(share, 1)} %, minimum {minimum} %); {s.get('criteria_live', 0) - withsc} "
+                              f"live criteria have no scenario")
+
+
 def load(p):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
@@ -146,11 +156,7 @@ def main():
     else:
         res["server_errors"] = (fuzz.get("server_errors", 0) == 0, f"{fuzz.get('server_errors', 0)} server errors, "
                                 f"{fuzz.get('findings', 0)} other fuzz findings")
-    withsc, allp = s.get("criteria_with_a_scenario", 0), s.get("criteria_all_passing", 0)
-    pct = round(100 * allp / withsc, 1) if withsc else 0.0
-    res["criteria"] = (pct >= b["criteria_min"], f"{allp} of {withsc} live criteria with a scenario pass all their "
-                       f"scenarios ({pct} %, minimum {b['criteria_min']} %); {s.get('criteria_live', 0) - withsc} "
-                       f"live criteria have no scenario")
+    res["criteria"] = criteria_check(s, b["criteria_min"])
     for k, label in (("stack", "technology stack"), ("coverage", "own line coverage"), ("interfaces", "interfaces"),
                      ("size", "size"), ("runtime_errors", "runtime errors")):
         c = checks.get(k)

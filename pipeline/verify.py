@@ -102,6 +102,14 @@ def run_scope(comp):
     return stories, left
 
 
+SUITE_RESULTS = ("api.json", "ui.json", "load.json")
+
+
+def own_results(folder):
+    """The result files run.sh writes (api, ui, load), in that order, as far as they exist."""
+    return [folder / n for n in SUITE_RESULTS if (folder / n).is_file()]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("component")
@@ -110,13 +118,15 @@ def main():
     a = ap.parse_args()
     comp = component_dir(a.component)
     run = Path(a.run).expanduser()
-    # dry-run.json is a behave dry run: every scenario "untested", never a result (run 8 of the first project).
-    results = a.results or sorted(p for p in (run / "tests/work/reports").glob("*.json") if p.name != "dry-run.json")
+    # Only the suite's own result files, one per run.sh mode. Any other JSON in reports/ is not a result of this
+    # build: dry-run.json (a behave dry run, run 8 of the first project), a writer's tries (ui-try.json) or copies
+    # kept by hand (Quadrant run 2b counted 8 scenarios of an older build as unstable that way).
+    results = a.results or own_results(run / "tests/work/reports")
     sc = scenarios(results)
     # Stability (9 Dec 2026): the rerun step runs the suite a second time on the same build, into
     # reports/rerun/. A scenario whose result differs between the two runs is unstable: it counts as
     # failed, never as a pass, and is listed for review.
-    rerun = sorted((run / "tests/work/reports/rerun").glob("*.json")) if not a.results else []
+    rerun = own_results(run / "tests/work/reports/rerun") if not a.results else []
     second = {s["key"]: s["status"] for s in scenarios(rerun)} if rerun else {}
     flaky = []
     for s in sc:
