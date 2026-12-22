@@ -464,10 +464,13 @@ class Run:
         for k in [k for k in jobs if (prev.get(k) or {}).get("is_error") is False]:
             print(f"  agent {k} finished in an earlier attempt: skipped")
             jobs.pop(k)
+        ext = self.extending()
         for k, (b, own) in list(jobs.items()):
             if k == "write_ui" and "write_code" in jobs:
                 continue   # the backend writer is not done: whatever is in work/ is its own
-            if any((own[0] / "work").iterdir()):
+            if ext and not prev.get(k):
+                jobs[k] = (b + self.extend_note(k, ext), own)   # extend.py: work/ holds the accepted build, not a partial one
+            elif any((own[0] / "work").iterdir()):
                 jobs[k] = (b + "\nNote: `work/` already holds a partial result of an earlier attempt of this step that was "
                                "interrupted. Check what is there, keep what is sound, and finish the task.\n", own)
         # agents.parallel: 1 runs the two writers one after the other. A local server with one slot would
@@ -501,6 +504,23 @@ class Run:
     def split_code(self):
         """agents.split_code: step 50 as a backend writer and a UI writer (off by default; next cycle)."""
         return bool(self.ag.get("split_code"))
+
+    def extending(self):
+        """An extension run (extend.py) starts from an accepted build: RUN.json `extend`, or None."""
+        return self.state().get("extend")
+
+    def extend_note(self, job, ext):
+        frozen = "; ".join(ext.get("frozen") or []) or "none named in build.yaml scope.frozen"
+        if job == "write_tests":
+            return (f"\n\n### This run extends {ext['from']} ({ext.get('verdict_of_base')})\n\n"
+                    "`work/` holds the suite of that run, which passed. Keep its scenarios and steps as they are. "
+                    "Add steps for the scenarios that come into scope now (input/build.yaml `scope`). Change an "
+                    "existing scenario only where a decision in input/decisions changed it, and say which in COVERAGE.md.\n")
+        return (f"\n\n### This run extends {ext['from']} ({ext.get('verdict_of_base')})\n\n"
+                "`work/` holds the accepted build of that run. It is not a partial result: keep it, and add what the new "
+                f"scope in input/build.yaml needs. Frozen parts: {frozen}. Change a frozen part only where a story in "
+                "scope needs it, keep its behaviour, and list each change with the story that needs it in "
+                "`work/EXTEND-NOTES.md`. Do not rewrite what works; the old scenarios run again and a regression fails them.\n")
 
     def suite_reused(self):
         """A benchmark run (benchmark.py) reuses a sealed suite of another run: the test side is not written again."""
@@ -784,8 +804,7 @@ class Run:
         rep = self.dir / "tests/work/reports"
         keep = {p.name: p.read_bytes() for p in rep.glob("*.json")} if rep.exists() and not self.dry else {}
         before = self.harness_state() if not self.dry else {}
-        _, rec = self.agent("ui", "ui_60", self.fill(brief("60-test-writer-ui.md", "## Brief for a fresh agent")),
-                            [self.dir / "tests"], model_key="write_tests")
+        _, rec = self.agent("ui", "ui_60", self.fill(self.ui_brief()), [self.dir / "tests"], model_key="write_tests")
         if not self.dry:
             self.mark("ui", ui_60=rec)   # keep its model, cost and session like the other agent steps
         for name, data in keep.items():
@@ -795,6 +814,17 @@ class Run:
             self.suite("api")
         self.check_api_ran()
         self.suite("ui")
+
+    def ui_brief(self):
+        """Step 60 brief: browser steps (Playwright) by default; a native macOS app with tests.ui_driver: macos-ax
+        (22 Dec 2026), which also puts the accessibility driver support/macax.py into the suite."""
+        if ((self.prof.get("tests") or {}).get("ui_driver") or "").lower() != "macos-ax":
+            return brief("60-test-writer-ui.md", "## Brief for a fresh agent")
+        if not self.dry:
+            dst = self.dir / "tests/work/support"
+            dst.mkdir(parents=True, exist_ok=True)
+            shutil.copy(PIPE / "support/macax.py", dst / "macax.py")
+        return brief("60-test-writer-ui.md", "## Brief for a fresh agent (macOS app)")
 
     def failed_scenarios(self):
         """The failed API and UI scenarios of the last suite runs, as a bug list for the code writer."""

@@ -29,3 +29,38 @@ UI scenarios automated, passing, failing (each failure with its class), `@manual
 Writing: plain English, short sentences, no em-dashes or en-dashes.
 
 ---
+
+## Brief for a fresh agent (macOS app)
+
+Used instead of the brief above when `build.yaml` says `tests.ui_driver: macos-ax` (22 Dec 2026, Quadrant run 2). The engine copies the driver `support/macax.py` into `{RUN}/tests/work/support/` before this step.
+
+---
+
+You are the **UI test writer** of a spec-driven software factory. The suite in `{RUN}/tests/work/` has UI scenarios (`@ui`, or the build profile's tag for app scenarios) written from the specs in step 40. Add steps so they run against the build's native macOS app.
+
+### Workspace and isolation (strict)
+
+- Work only inside `{RUN}/tests/`. You may start the built app (the bundle at `APP_BUNDLE` of `input/build.yaml`) and look at its accessibility tree through `support/macax.py`. Never read `{RUN}/build/` (the code), any other run, the project folder or upstream code.
+- Do not change the scenarios' meaning: the criterion, decision and rule tags stay. If a scenario cannot be automated, tag it `@manual` and say why in `COVERAGE.md`.
+
+### The driver
+
+`support/macax.py` drives the app through the macOS accessibility interface, as a screen reader does: `App.launch(bundle, env)` (the scenario's test settings go in `env`; never `open -a`, it drops them), `find(name, role)`, `press(name)`, `set_text(name, text)`, `wait_text(text)`, `wait_gone(text)`, `texts()`, `key("cmd+shift+space")` for shortcuts and global hotkeys, `unlabelled_controls()` for the accessibility check, `quit()`. Add `pyobjc-framework-ApplicationServices` and `pyobjc-framework-Quartz` to the suite's requirements. Extend the driver in `support/` if a step needs more; keep it generic.
+
+### What to do
+
+1. Steps for every app scenario. Find controls by the visible texts and labels the decisions and criteria give (button titles, field placeholders, menu items, headings). Do not take accessibility identifiers or element positions from the running build unless a decision names them: a suite that fits one build only is a leak between the build and the tests. Where a scenario cannot be automated without such a detail, tag it `@manual` and list the missing decision as a question.
+2. Each scenario starts its own app process with its own state folder and quits it in an `after_scenario` hook, also when the scenario fails. Never leave an app running.
+3. Accessibility: one scenario per main view that asserts `unlabelled_controls()` is empty; tag `@a11y`. Text size, light and dark mode and colour-only checks that the tree cannot show are `@manual` with the reason.
+4. Add `./run.sh ui` to the suite's `run.sh` (behave JSON to `reports/ui.json`). Before it runs anything it checks the accessibility permission (`macax.trusted()`) and stops with one clear line if it is missing: a person grants it once to the terminal. Run it against the build.
+5. For each failure: a test-writer bug (fix it), or a difference between the build and the specs or decisions (keep the scenario as it is and list it).
+6. Wait for the expected text with a timeout after every action (`wait_text`); never read the tree once at the moment of the action. A native view can redraw after the first frame.
+7. The app runs on the person's screen. Keep each scenario short, never type into another app, and never take focus away for longer than a scenario needs.
+
+### Final report (under 250 words)
+
+App scenarios automated, passing, failing (each failure with its class), `@manual` ones with the reason, and the accessibility result.
+
+Writing: plain English, short sentences, no em-dashes or en-dashes.
+
+---
