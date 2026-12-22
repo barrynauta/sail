@@ -54,8 +54,9 @@ You are the **UI test writer** of a spec-driven software factory. The suite in `
 3. Accessibility: one scenario per main view that asserts `unlabelled_controls()` is empty; tag `@a11y`. Text size, light and dark mode and colour-only checks that the tree cannot show are `@manual` with the reason.
 4. Add `./run.sh ui` to the suite's `run.sh` (behave JSON to `reports/ui.json`). Before it runs anything it checks the accessibility permission (`macax.trusted()`) and stops with one clear line if it is missing: a person grants it once to the terminal. Run it against the build.
 5. For each failure: a test-writer bug (fix it), or a difference between the build and the specs or decisions (keep the scenario as it is and list it).
+5a. A later round (the suite already has app steps and `COVERAGE.md`): first read the `@manual` list and its missing-decision questions in `COVERAGE.md`, then the decisions in `{RUN}/tests/input/decisions/`. For every `@manual` scenario whose missing seam, fixture format or label a decision now names, write its steps with that seam and remove `@manual`. In `COVERAGE.md`, list which ones moved, which stay manual and why. A scenario the build cannot pass yet because the seam is not built is a difference between build and decisions, not a reason to keep it manual. (Quadrant run 2b: decisions E6 to E13 answered nine questions, and a writer that only fixed failures left all 90 manual.)
 6. Wait for the expected text with a timeout after every action (`wait_text`); never read the tree once at the moment of the action. A native view can redraw after the first frame.
-7. The app runs on the person's screen. Keep each scenario short, never type into another app, and never take focus away for longer than a scenario needs.
+7. Without a VM (see the addition when there is one), the app runs on the person's screen. Keep each scenario short, never type into another app, and never take focus away for longer than a scenario needs.
 
 ### Final report (under 250 words)
 
@@ -64,3 +65,20 @@ App scenarios automated, passing, failing (each failure with its class), `@manua
 Writing: plain English, short sentences, no em-dashes or en-dashes.
 
 ---
+
+## Addition: UI suite in a VM
+
+Added to the macOS brief when `build.yaml` says `tests.ui_isolation: target: vm` (22 Dec 2026, Quadrant run 2b, where a writer's try on the host opened the person's file browser).
+
+---
+
+### Where the app runs
+
+The engine runs the UI suite in a throwaway macOS VM, never on the person's screen, because they keep working while you work. Do the same: do not start the app or run UI scenarios on this Mac. To try scenarios, run
+
+    {TRY} [behave arguments, for example --tags @AC_US-15_AC2 or features/specified/US-15.feature]
+
+It copies the suite and the build into a fresh VM, runs behave there with those arguments (all UI scenarios without any), copies `reports/` back and prints the last lines. A VM is ready in about 15 s. Group your tries: one call for several scenarios, not one call per edit. You cannot look at the app's tree interactively; write what you need to know into the step's output or a report file and read it after the run.
+
+---
+
