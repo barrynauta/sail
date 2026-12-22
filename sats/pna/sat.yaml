@@ -82,7 +82,12 @@ factory:
     fuzz: "no HTTP API to fuzz; malformed files and CLI input are scenarios of step 40"
   tests:
     black_box: behave through the CLI on the shared core and the data folder (write files, read files)
-    ui: XCUITest for the macOS screens, converted to behave JSON (reports/ui.json)
+    ui: behave through the macOS accessibility interface (tests.ui_driver macos-ax, pipeline/support/macax.py), behave JSON in reports/ui.json; replaces XCUITest (22 Dec 2026, Quadrant run 2)
+    ui_isolation:                                   # where the app under test runs during the UI suite
+      target: vm                                    # Barry, 22 Dec 2026: "via a virtual machine please"
+      why: "the UI suite clicks and types on the screen it runs on; on the person's own screen their clicks and the suite's collide (Quadrant run 2: UI failures went from 3 to 29 while Barry worked), and test keystrokes land in whatever window is in front"
+      how: "a macOS virtual machine on the same Mac (Apple Virtualization framework), made from a script and thrown away: the build and the suite are copied in, the suite runs there with Accessibility permission granted in the image, reports/ui.json is copied out"
+      status: "decided, not built yet; until then the UI suite runs on the person's screen and they keep their hands off it"
     load: a large data set (stated volume), timing the commands the targets name
   build:
     build_systems: [swiftpm]
