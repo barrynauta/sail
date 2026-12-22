@@ -132,6 +132,7 @@ A run is **good enough** when three checks hold: no earlier bug comes back, fuzz
 |---|---|
 | A short introduction in four slides | [PowerPoint](./presentations/spec-factory.pptx), [PDF](./presentations/spec-factory.pdf) |
 | The steps, the run and its safeguards | [docs/pipeline.md](./docs/pipeline.md) |
+| UI tests of a native app in a throwaway VM | [docs/ui-vm.md](./docs/ui-vm.md) |
 | Good enough, patch and extend | [docs/good-enough.md](./docs/good-enough.md) |
 | Principles and the Definition of Done as inputs | [docs/inputs.md](./docs/inputs.md) |
 | Engine rules, technology stack, solution architecture templates | [docs/rules-stack-sats.md](./docs/rules-stack-sats.md), [docs/solution-architecture-templates.md](./docs/solution-architecture-templates.md) |

@@ -87,7 +87,7 @@ factory:
       target: vm                                    # Barry, 22 Dec 2026: "via a virtual machine please"
       why: "the UI suite clicks and types on the screen it runs on; on the person's own screen their clicks and the suite's collide (Quadrant run 2: UI failures went from 3 to 29 while Barry worked), and test keystrokes land in whatever window is in front"
       how: "a macOS virtual machine on the same Mac (Apple Virtualization framework), made from a script and thrown away: the build and the suite are copied in, the suite runs there with Accessibility permission granted in the image, reports/ui.json is copied out"
-      status: "decided, not built yet; until then the UI suite runs on the person's screen and they keep their hands off it"
+      status: "built 22 Dec 2026: pipeline/ui_vm.py with tart; a component turns it on in build.yaml tests.ui_isolation (image, user, ssh_key, python_bin); the image is made once by hand, docs/ui-vm.md"
     load: a large data set (stated volume), timing the commands the targets name
   build:
     build_systems: [swiftpm]
