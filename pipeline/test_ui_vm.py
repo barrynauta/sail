@@ -43,3 +43,16 @@ def test_remote_command_quotes():
     assert 'PATH="$HOME/venv/bin:$PATH"' in cmd
     assert 'APP_CLI="$HOME/run/b/focus"' in cmd and "X='a b'" in cmd
     assert cmd.endswith("bash run.sh ui")
+
+
+def test_remote_command_try_runs_behave_with_args():
+    cmd = ui_vm.remote_command({}, "", ["--tags", "@AC_US-15_AC2"])
+    assert ".venv/bin/behave" in cmd and "--tags @AC_US-15_AC2" in cmd and "run.sh" not in cmd
+    assert "reports/ui-try.json" in cmd
+
+
+def test_main_needs_vm_profile(tmp_path):
+    (tmp_path / "tests/input").mkdir(parents=True)
+    (tmp_path / "tests/input/build.yaml").write_text("tests: {}\n")
+    with pytest.raises(SystemExit):
+        ui_vm.main([str(tmp_path)])

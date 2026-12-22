@@ -853,8 +853,15 @@ class Run:
         if not self.dry:
             dst = self.dir / "tests/work/support"
             dst.mkdir(parents=True, exist_ok=True)
-            shutil.copy(PIPE / "support/macax.py", dst / "macax.py")
-        return brief("60-test-writer-ui.md", "## Brief for a fresh agent (macOS app)")
+            # Only when the suite has none: a later round keeps the writer's own additions (run 2b of Quadrant
+            # found its helpers gone after the copy replaced the extended driver).
+            if not (dst / "macax.py").exists():
+                shutil.copy(PIPE / "support/macax.py", dst / "macax.py")
+        text = brief("60-test-writer-ui.md", "## Brief for a fresh agent (macOS app)")
+        if ui_vm.settings(self.prof):
+            text += "\n\n" + brief("60-test-writer-ui.md", "## Addition: UI suite in a VM").replace(
+                "{TRY}", f"{sys.executable} {PIPE / 'ui_vm.py'} {self.dir}")
+        return text
 
     def failed_scenarios(self):
         """The failed API and UI scenarios of the last suite runs, as a bug list for the code writer."""

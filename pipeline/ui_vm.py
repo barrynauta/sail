@@ -83,14 +83,21 @@ def rsync_e(cfg):
             " -o BatchMode=yes -o LogLevel=ERROR")
 
 
-def remote_command(env: dict, python_bin: str) -> str:
-    """The shell line run in the VM. Values with $HOME stay expandable, others are quoted."""
+def remote_command(env: dict, python_bin: str, behave_args=None) -> str:
+    """The shell line run in the VM. Values with $HOME stay expandable, others are quoted. With behave_args (a
+    writer's try), behave runs those directly after the suite's venv is made, as run.sh would make it."""
     parts = []
     for k, v in sorted(env.items()):
         v = str(v)
         parts.append(f'{k}="{v}"' if v.startswith("$HOME/") else f"{k}={shlex.quote(v)}")
-    path = f'PATH="{python_bin.replace("~", "$HOME", 1)}:$PATH" ' if python_bin else ""
-    return f"cd \"$HOME/{REMOTE_ROOT}/tests/work\" && {path}{' '.join(parts)} bash run.sh ui"
+    path = f'export PATH="{python_bin.replace("~", "$HOME", 1)}:$PATH"; ' if python_bin else ""
+    cd = f"cd \"$HOME/{REMOTE_ROOT}/tests/work\" && {path}"
+    if not behave_args:
+        return f"{cd}{' '.join(parts)} bash run.sh ui"
+    venv = ("{ [ -x .venv/bin/behave ] || { python3 -m venv .venv && .venv/bin/python -m pip install --quiet "
+            "-r requirements.txt; }; } && mkdir -p reports && ")
+    args = " ".join(shlex.quote(a) for a in behave_args)
+    return f"{cd}{venv}{' '.join(parts)} .venv/bin/behave -f json.pretty -o reports/ui-try.json -f progress {args}"
 
 
 def _run(cmd, log, timeout=None, check=True):
@@ -111,8 +118,9 @@ def wait_ready(cfg, name, log):
     raise RuntimeError(f"ui_vm: {name} not ready after {cfg['boot_timeout']} s (no SSH or no desktop session)")
 
 
-def run_ui(run_dir: Path, env: dict, cfg: dict, log=print, timeout=3600):
-    """The UI suite in a fresh clone. Returns the CompletedProcess of run.sh; reports/ are copied back."""
+def run_ui(run_dir: Path, env: dict, cfg: dict, log=print, timeout=3600, behave_args=None):
+    """The UI suite (or, with behave_args, a writer's try) in a fresh clone. Returns the CompletedProcess;
+    reports/ are copied back."""
     run_dir = Path(run_dir)
     name = f"sail-ui-{run_dir.name[-30:]}-{int(time.time())}"
     vm_env, copy = map_paths(run_dir, env)
@@ -131,7 +139,7 @@ def run_ui(run_dir: Path, env: dict, cfg: dict, log=print, timeout=3600):
             rel = p.relative_to(run_dir.resolve())
             _run(ssh_base(cfg, ip) + [f"mkdir -p \"$HOME/{REMOTE_ROOT}/{rel.parent.as_posix()}\""], log)
             _run(["rsync", "-a", "-e", rsync_e(cfg), str(p), f"{dest}{rel.parent.as_posix()}/"], log, timeout=900)
-        r = subprocess.run(ssh_base(cfg, ip) + [remote_command(vm_env, cfg["python_bin"])],
+        r = subprocess.run(ssh_base(cfg, ip) + [remote_command(vm_env, cfg["python_bin"], behave_args)],
                            capture_output=True, text=True, timeout=timeout)
         log(f"  ui_vm: run.sh ui exit {r.returncode}")
         for line in (r.stdout + r.stderr).strip().splitlines()[-15:]:
@@ -149,3 +157,25 @@ def run_ui(run_dir: Path, env: dict, cfg: dict, log=print, timeout=3600):
                 proc.kill()
         subprocess.run(["tart", "delete", name], capture_output=True, timeout=120)
         log(f"  ui_vm: {name} stopped and deleted")
+
+
+def main(argv=None):
+    """A writer's try: python3 ui_vm.py <run dir> [behave arguments]. Reads the run's own copy of build.yaml."""
+    import sys
+    import yaml
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        raise SystemExit("usage: ui_vm.py <run dir> [behave arguments]")
+    run_dir = Path(argv[0]).resolve()
+    prof = yaml.safe_load((run_dir / "tests/input/build.yaml").read_text(encoding="utf-8"))
+    cfg = settings(prof)
+    if not cfg:
+        raise SystemExit("ui_vm.py: build.yaml has no tests.ui_isolation with target vm")
+    env = {k: str(v) for k, v in ((prof.get("tests") or {}).get("environment") or {}).items()}
+    r = run_ui(run_dir, env, cfg, log=lambda s: print(s, flush=True), behave_args=argv[1:] or None)
+    raise SystemExit(0 if r.returncode in (0, 1) else r.returncode)
+
+
+if __name__ == "__main__":
+    main()
+
