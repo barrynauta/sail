@@ -128,6 +128,7 @@ import interfaces  # noqa: E402
 import runlog  # noqa: E402
 import outbound_check  # noqa: E402
 import runtime_errors  # noqa: E402
+import ui_vm  # noqa: E402
 import stub_lint  # noqa: E402
 
 PIPE = ENGINE / "pipeline"
@@ -583,8 +584,14 @@ class Run:
         env = {k: str(v) for k, v in ((self.prof.get("tests") or {}).get("environment") or {}).items()}
         before = self.restart_stubs(mode)
         since = runtime_errors.utc_now()
-        r = self.sh(["bash", "run.sh", mode], cwd=self.dir / "tests/work", env={**env, **(extra_env or {})},
-                    check=False, timeout=3600)
+        vm = ui_vm.settings(self.prof) if mode == "ui" else None
+        if vm and not self.dry:
+            # tests.ui_isolation: target vm (pna SAT): the UI suite drives mouse and keyboard, so it runs in a
+            # throwaway VM where no person clicks in between (Quadrant run 2: 3 UI failures became 29).
+            r = ui_vm.run_ui(self.dir, {**env, **(extra_env or {})}, vm, log=lambda s: print(s, flush=True))
+        else:
+            r = self.sh(["bash", "run.sh", mode], cwd=self.dir / "tests/work", env={**env, **(extra_env or {})},
+                        check=False, timeout=3600)
         self.runtime_window(mode, since)
         self.check_stack_held(mode, before)
         return r
