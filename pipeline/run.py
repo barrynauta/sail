@@ -161,6 +161,10 @@ PAUSE_READ = {
     "design": "report/design-review.md",
     "report": "report/REPORT.md, before the export",
 }
+# No instruction files or memories reach an agent (22 Dec 2026). The CLI walks up from the working folder, so a run
+# folder in the user's home picked up ~/.claude/CLAUDE.md, ~/CLAUDE.md, ~/src/CLAUDE.md and the user's saved memories
+# as project files; --setting-sources does not filter those. An agent gets its brief and nothing else.
+NO_INSTRUCTIONS = {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 HEADLESS = ("You run headless as one step of an automated pipeline. Nobody can answer questions: decide, "
             "note your assumptions where the brief asks for them, and finish the task. ")
 
@@ -339,7 +343,7 @@ class Run:
         # agents.env for the run; agents.runtimes.<provider>.env for a provider that differs from the run's.
         rt_env = (((self.ag.get("runtimes") or {}).get(prov) or {}).get("env") or {}) if prov != self.ag.get("provider") else {}
         env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
-               **{k: str(v) for k, v in rt_env.items()}, **self.safe_chain_env(label)}
+               **{k: str(v) for k, v in rt_env.items()}, **self.safe_chain_env(label), **NO_INSTRUCTIONS}  # last: no project setting switches it off
         # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
         settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
         cmd = [self.ag.get("command", "claude"), "-p", HEADLESS + prompt, "--output-format", "json",
@@ -353,9 +357,8 @@ class Run:
                # skill in ~/.claude/skills and every plugin, including ones that hand work to other models. A brief
                # that needs a skill of the engine names its file, and the agent reads it (skills/ is sealed).
                "--disable-slash-commands",
-               # Nor the user's own settings and global CLAUDE.md (18 Dec 2026): a step 20b test agent quoted the
-               # user's personal instructions. Only the run folder's own settings count, and the engine seal stops a run
-               # when an agent leaves any there.
+               # Nor the user's own settings (18 Dec 2026). Only the run folder's own settings count, and the engine
+               # seal stops a run when an agent leaves any there. CLAUDE.md files and memories: NO_INSTRUCTIONS.
                "--setting-sources", "project,local"]
         for d in own:
             cmd += ["--add-dir", str(d)]

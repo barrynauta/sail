@@ -1,5 +1,7 @@
 """Tests of the engine seal, pause points (pipeline/run.py) and effort log (pipeline/effort.py).
 Run: python3 -m pytest pipeline/test_run_controls.py"""
+import json
+
 import pytest
 
 import effort
@@ -122,3 +124,21 @@ def test_agents_get_no_user_skills_settings_or_mcp_servers():
     assert '"--disable-slash-commands"' in src
     assert '"--strict-mcp-config"' in src
     assert '"--setting-sources", "project,local"' in src
+
+
+def test_agents_get_no_instruction_files_or_memories(tmp_path, monkeypatch):
+    """22 Dec 2026: agents saw the user's CLAUDE.md files and memories through the parents of the run folder."""
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(kw["env"])
+        return run.subprocess.CompletedProcess(cmd, 0, json.dumps({"result": "ok", "session_id": "s"}), "")
+    r = object.__new__(run.Run)
+    # a project setting cannot switch it off
+    r.ag, r.prof, r.dry = {"env": {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "0"}}, {"security": {"safe_chain": False}}, False
+    r.dir, r.runs_root, r.logs = tmp_path, tmp_path, tmp_path / "logs"
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    monkeypatch.setattr(run.Run, "check_engine", lambda self, when: None)
+    monkeypatch.setattr(run.Run, "rl", type("L", (), {"event": lambda *a, **k: None})())
+    r.agent("write", "write_code", "x", [tmp_path])
+    assert seen["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] == "1" and seen["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
