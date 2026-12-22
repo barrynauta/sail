@@ -12,6 +12,12 @@ It reads the specs (user stories with acceptance criteria, API definitions, data
 
 AI writes code fast, but from unclear specs it writes the wrong thing fast. SAIL puts the effort before the code: the specifications, the decisions, the rules and the tests are what people keep healthy. The code can be thrown away and generated again. A change starts in a specification or a decision, never in the code.
 
+## Where SAIL fits in the life cycle
+
+![The software life cycle as seven numbered steps around the spec, inside a ring of guidelines and a ring of governance](./docs/lifecycle.svg)
+
+The spec sits in the centre of the software life cycle. Steps 1 to 4 (requirements, architecture, user stories with acceptance criteria, UX and UI) are SAIL's input, steps 5 and 6 (code, testing) its output, and what a run learns goes back into the spec as decisions. The inner ring is the approved baseline every step follows: guidelines, patterns, principles, standards and the Definition of Done, changed only through an architecture decision record (ADR). The outer ring is the governance around it: contracting, sovereignty, security, research and project management. SAIL does not cover the outer ring; an organisation that uses it does. More, with how much AI does per step: [docs/lifecycle.md](./docs/lifecycle.md).
+
 ## How it works
 
 ```mermaid
