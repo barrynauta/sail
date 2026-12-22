@@ -39,7 +39,7 @@ dod:
   # after delivery (not after a period of use). A project states
   # its own list (project.yaml or lifecycle.yaml `dod`), which replaces this one. Each item says how it is verified:
   #   check: all_criteria       every live criterion passes all its tests; a criterion without a test is not met
-  #   check: <acceptance check> regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces
+  #   check: <acceptance check> regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces, runtime_errors
   #   check: person             a person confirms it (named in `who`)
   #   check: none               not checked by SAIL yet
   # acceptance.py maps every run to these items (report/acceptance.md, "Definition of Done"); the table never
