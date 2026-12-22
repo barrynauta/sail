@@ -43,6 +43,8 @@ Blocking checks it knows:
   interfaces     a stub answers what no specification has, or the build calls a path the specifications do not
                  have (report/checks.json, from stub_lint.py and outbound_check.py; 13 Dec 2026, observed in the
                  cycle of 10 Dec 2026)
+  runtime_errors the services logged errors while the suites or the fuzzing ran, also when the tests passed
+                 (report/checks.json, from runtime_errors.py; 22 Dec 2026, observed in the cycle of 10 Dec 2026)
 
 The Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the report also maps the run to every
 item of the project's Definition of Done (project.yaml `dod`, else its SAT's), item by item: met, NOT MET, not
@@ -68,7 +70,7 @@ import operator_fixes  # noqa: E402
 
 DEFAULTS = {"cycle": None, "block": ["regressions", "server_errors", "criteria"], "criteria_min": 90,
             "regression_block_severity": ["blocker", "major"], "max_fix_rounds": 2}
-KNOWN = ["regressions", "server_errors", "criteria", "stack", "coverage", "unstable", "security", "interfaces"]
+KNOWN = ["regressions", "server_errors", "criteria", "stack", "coverage", "unstable", "security", "interfaces", "runtime_errors"]
 
 
 def bar(comp):
@@ -150,7 +152,7 @@ def main():
                        f"scenarios ({pct} %, minimum {b['criteria_min']} %); {s.get('criteria_live', 0) - withsc} "
                        f"live criteria have no scenario")
     for k, label in (("stack", "technology stack"), ("coverage", "own line coverage"), ("interfaces", "interfaces"),
-                     ("size", "size")):
+                     ("size", "size"), ("runtime_errors", "runtime errors")):
         c = checks.get(k)
         if c is None or "not checked" in c.get("line", ""):
             res[k] = (None, f"{label}: not checked" + (f" ({c['line']})" if c else ""))

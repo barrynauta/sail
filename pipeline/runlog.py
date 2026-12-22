@@ -159,6 +159,8 @@ def summarize(rel, p):
                     "not measured": [k for k, v in (d.get("checks") or {}).items() if v.get("met") is None]}
         if name == "fuzz.json":
             return d.get("summary")
+        if name == "runtime-errors.json":
+            return d.get("summary")
         if name == "load.json":
             return {"rps": round(d.get("requestsPerSecond") or 0, 1), **(d.get("overall") or {})}
         if name == "security.json":

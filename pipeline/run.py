@@ -37,6 +37,8 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
                off with security.sonar: false), compared with the scan before the fix round and with the baseline run:
                report/security.md and security.json (an observed check: new findings never block)
   fuzz         fuzz_api.py (Schemathesis against the OpenAPI, fuzz section of build.yaml)
+               After suite, ui, fix, rerun and fuzz the engine reads the container logs of that time window
+               (runtime_errors.py): report/runtime/<window>.json, merged at verify into report/runtime-errors.md
   load         tests/work/run.sh load, when the suite has a load test
   verify       verify.py (70a); stub lint and outbound addresses again (report/checks/final/), the observed
                check 'interfaces' in report/checks.json
@@ -125,6 +127,7 @@ import stack_guard  # noqa: E402
 import interfaces  # noqa: E402
 import runlog  # noqa: E402
 import outbound_check  # noqa: E402
+import runtime_errors  # noqa: E402
 import stub_lint  # noqa: E402
 
 PIPE = ENGINE / "pipeline"
@@ -576,10 +579,27 @@ class Run:
         # build.yaml tests.environment reaches the suite as real variables, not only through what the writer copied
         env = {k: str(v) for k, v in ((self.prof.get("tests") or {}).get("environment") or {}).items()}
         before = self.restart_stubs(mode)
+        since = runtime_errors.utc_now()
         r = self.sh(["bash", "run.sh", mode], cwd=self.dir / "tests/work", env={**env, **(extra_env or {})},
                     check=False, timeout=3600)
+        self.runtime_window(mode, since)
         self.check_stack_held(mode, before)
         return r
+
+    def runtime_window(self, window, since):
+        """Errors the services logged since `since`, also when the tests passed (runtime_errors.py, 22 Dec 2026).
+        Observed: whatever goes wrong here, the run goes on."""
+        proj = self.prof.get("compose_project")
+        if not proj or self.dry or window not in runtime_errors.WINDOWS:
+            return
+        try:
+            data = runtime_errors.collect(proj, since, runtime_errors.utc_now(),
+                                          (self.prof.get("tests") or {}).get("restart_before_suite"))
+            runtime_errors.save_window(self.dir / "report", window, data)
+        except Exception as e:  # noqa: BLE001
+            # An old window would describe an earlier build: better none than a wrong one.
+            (self.dir / "report/runtime" / f"{window}.json").unlink(missing_ok=True)
+            print(f"  runtime errors during {window}: not read ({str(e)[:200]})", flush=True)
 
     def restart_stubs(self, mode):
         """Restart the stub services before a suite run (stack_guard.py, CM run 8, 20 Dec 2026): an empty call
@@ -1120,7 +1140,9 @@ class Run:
         if not self.prof.get("fuzz"):
             print("  no fuzz section in build.yaml: skipped")
             return
+        since = runtime_errors.utc_now()
         self.sh([sys.executable, PIPE / "fuzz_api.py", self.comp_name, str(self.dir)], timeout=1800)
+        self.runtime_window("fuzz", since)
 
     def s_load(self):
         if not (self.dir / "tests/work/load").exists() and not self.dry:
@@ -1159,10 +1181,12 @@ class Run:
             return
         last = lambda p: (p.stdout.strip().splitlines() or [""])[-1]  # noqa: E731
         _, n_if = self.interface_checks("final")
+        rt = runtime_errors.write_report(self.dir / "report")
         checks = {"stack": {"ok": s.returncode == 0, "line": last(s)},
                   "coverage": {"ok": c.returncode == 0, "line": last(c)},
                   "size": {"ok": z.returncode == 0, "line": last(z)},
-                  "interfaces": {"ok": n_if == 0, "line": interface_line(n_if, getattr(self, "if_scope", None))}}
+                  "interfaces": {"ok": n_if == 0, "line": interface_line(n_if, getattr(self, "if_scope", None))},
+                  "runtime_errors": {"ok": bool(rt) and not rt["summary"]["errors"], "line": runtime_errors.line(rt)}}
         (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
         v = self.sh([sys.executable, PIPE / "acceptance.py", self.comp_name, str(self.dir)], check=False)
         if v.returncode not in (0, 7):
