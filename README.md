@@ -1,5 +1,7 @@
 # SAIL
 
+[![License](https://img.shields.io/github/license/barrynauta/sail)](LICENSE) ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white) [![Release](https://img.shields.io/github/v/release/barrynauta/sail)](https://github.com/barrynauta/sail/releases) [![Claude Code](https://img.shields.io/badge/Claude_Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+
 <img src="media/sail-logo.jpg" width="512" alt="SAIL: Specification-based AI Lab">
 
 **SAIL** (Specification-based AI Lab), formerly the spec factory, orchestrates AI agents and human experts to turn software specifications into a tested build.
