@@ -129,6 +129,7 @@ import runlog  # noqa: E402
 import outbound_check  # noqa: E402
 import runtime_errors  # noqa: E402
 import ui_vm  # noqa: E402
+import clean_env  # noqa: E402
 import stub_lint  # noqa: E402
 
 PIPE = ENGINE / "pipeline"
@@ -272,13 +273,17 @@ class Run:
         return (self.state().get("steps") or {}).get(step, {}).get("status") == "done"
 
     # ---------- helpers ----------
+    def base_env(self, agent=False):
+        """This shell's environment without the person's keys and tokens (clean_env.py, 23 Dec 2026)."""
+        return clean_env.clean(keep=(self.prof.get("security") or {}).get("keep_env") or (), agent=agent)
+
     def sh(self, cmd, cwd=None, env=None, check=True, timeout=None):
         print(f"  $ {' '.join(map(str, cmd)) if isinstance(cmd, list) else cmd}" + (f"   (in {cwd})" if cwd else ""))
         if self.dry:
             return subprocess.CompletedProcess(cmd, 0, "", "")
         t0 = time.time()
         try:
-            r = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=timeout)
+            r = subprocess.run(cmd, cwd=cwd, env={**self.base_env(), **(env or {})}, capture_output=True, text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             self.rl.event("command", cmd=" ".join(map(str, cmd)) if isinstance(cmd, list) else str(cmd), cwd=str(cwd or ""),
                           rc="timeout", seconds=round(time.time() - t0), check=check)
@@ -343,7 +348,7 @@ class Run:
         cli_model = model.split("/", 1)[1] if model.startswith(("ollama/", "ollama-cloud/")) else model
         # agents.env for the run; agents.runtimes.<provider>.env for a provider that differs from the run's.
         rt_env = (((self.ag.get("runtimes") or {}).get(prov) or {}).get("env") or {}) if prov != self.ag.get("provider") else {}
-        env = {**os.environ, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
+        env = {**self.base_env(agent=True), **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
                **{k: str(v) for k, v in rt_env.items()}, **self.safe_chain_env(label), **NO_INSTRUCTIONS}  # last: no project setting switches it off
         # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
         settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
@@ -408,6 +413,9 @@ class Run:
 
     # ---------- steps ----------
     def s_prepare(self):
+        left = clean_env.removed(keep=(self.prof.get("security") or {}).get("keep_env") or ())
+        if left:
+            print(f"  not passed on to agents and builds, unless an agent's CLI needs it: {', '.join(left)} (clean_env.py)")
         self.sh([sys.executable, PIPE / "prepare_run.py", self.comp_name, self.name, "--runs", str(self.runs_root)])
         if not self.dry:
             ops = interfaces.load_ops(self.dir)
