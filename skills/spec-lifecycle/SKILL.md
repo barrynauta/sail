@@ -59,7 +59,7 @@ User stories and acceptance criteria are one step: a story is not ready without 
 
 Every step runs the same six parts. Parts 1, 3, 4 and 6 are separate agents; part 2 is scripts; part 5 is a person.
 
-1. **Generate.** A writer agent with the step's brief writes the step from its template and the approved earlier steps only (and, in steps 1 and 3, the dictation). It writes only in the step folder and puts every open point in QUESTIONS.md with a proposed answer.
+1. **Generate.** A writer agent with the step's brief writes the step from its template and the approved earlier steps only (and, in steps 1 and 3, the dictation). It writes only in the step folder and puts every open point in QUESTIONS.md with a proposed answer. When that answer rules something out, it says what a person then cannot do ("Rules out: ...").
 2. **Check.** Run the scripts, no AI. They must pass (no errors) before review; warnings are read, not ignored.
    ```
    python3 {SKILL}/scripts/check_files.py {PROCESS}      # parse YAML and JSON, OpenAPI structure, error format, no em or en dashes
@@ -85,8 +85,10 @@ Every step runs the same six parts. Parts 1, 3, 4 and 6 are separate agents; par
 
    Two lenses by default (the "Default for" column). A full validation runs all eight, once steps 1 to 4 are drafted and before the handover to the factory. The user may name the lenses; lifecycle.yaml `validation` holds the project's defaults.
 4. **Verify.** One verifier agent (`agents/verifier.md`) checks every finding against the text with its own quote, keeps what holds, merges duplicates, refutes the rest, and writes `validation/<step>-r<n>/VERIFIED.md`. It appends the findings that need a choice to the step's QUESTIONS.md as V1, V2, ... with a proposed answer.
-5. **Decide.** The approver (a person) reads QUESTIONS.md and fills the Approver column: "<date>: accepted as proposed", "<date>: yes", "<date>: changed to ...", or leaves it open. Plain corrections in VERIFIED.md are approved as a group. Questions that belong to another owner move to the "Open with other owners" table (O ids) with the default the step follows until they answer. The session that runs this skill presents the questions and records the answers the person gives, in the person's words; it never answers them itself.
+5. **Decide.** The approver (a person) reads QUESTIONS.md and fills the Approver column: "<date>: accepted as proposed", "<date>: yes", "<date>: changed to ...", or leaves it open. Plain corrections in VERIFIED.md are approved as a group. Questions that belong to another owner move to the "Open with other owners" table (O ids) with the default the step follows until they answer. The session that runs this skill presents the questions, each with what its answer rules out, and records the answers the person gives, in the person's words; it never answers them itself.
 6. **Carry.** A carrier agent (`agents/carrier.md`) writes every approved answer into every step that traces to it, runs the checks and `counts.py`, updates the README status table and adds a JOURNAL entry with the counts. Then the step is approved in README.md by its approver, the carrier records it with `health.py --approve <NN> --by "<approver>"` (so a later change to this step or an earlier one shows as stale), and the next step starts.
+
+**A step can close with a walkthrough.** When `SAT.md` says so (the Personal App SAT does, for step 1), the user plays the day situations in a clickable mock-up before the step is approved, following the brief `SAT.md` names. `health.py --approve` refuses the approval until it is done and every finding has a decision. A project that skips it gives the reason in lifecycle.yaml (`walkthrough_skipped`).
 
 A step may loop more than once (round r2, r3) when the approver asks for it, or when the carried answers changed a lot.
 

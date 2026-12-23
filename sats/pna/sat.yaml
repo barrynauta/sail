@@ -57,8 +57,11 @@ dod:
 lifecycle:
   process_steps: user flows (FLOW), with the user and the other programs as actors
   steps:
-    1: {writer: "{SKILL}/agents/writer-01-requirements.md", templates: ["{SKILL}/templates/01-requirements.md"],
-        writes: "requirements and user flows (FLOW) instead of business processes; the NFRs of this SAT as requirements"}
+    # 23 Dec 2026, tried on Werf: the user's day comes first, and the step closes with a walkthrough of a mock-up.
+    1: {writer: "{ENGINE}/sats/pna/agents/writer-01-requirements.md",
+        templates: ["{ENGINE}/sats/pna/templates/01-situations.md", "{SKILL}/templates/01-requirements.md"],
+        writes: "the day situations (SIT) first, then requirements and user flows (FLOW, each naming its situation) instead of business processes; the NFRs of this SAT as requirements",
+        closes_with: {walkthrough: "{ENGINE}/sats/pna/agents/walkthrough.md", template: "{ENGINE}/sats/pna/templates/01-walkthrough.md"}}
     2: {writer: "{ENGINE}/sats/pna/agents/writer-02-architecture.md", templates: ["{ENGINE}/sats/pna/templates/02-architecture.md"],
         writes: "ARCHITECTURE.md: the shared core and its front ends, the state model, sequences, interfaces as a storage protocol, CLI commands and file formats; no OpenAPI, no business process views",
         inputs: [STANDARDS, RULES, SAT, "LANDSCAPE: the other programs that read or write the same data", "REUSE: frameworks and packages already chosen"]}

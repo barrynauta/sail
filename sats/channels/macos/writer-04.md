@@ -8,6 +8,7 @@ You are the designer's drafting hand. Design the macOS surfaces of a personal ap
 - `{STANDARDS}` and the approved ADRs in `{PROCESS}/adr/`; cite the `STD-..` entries you apply.
 - `{SAT}` (SAT.md) and `{RULES}` (RULES.md): the channel, its NFRs and the rules (NAT-01, NAT-13 above all).
 - `{PROCESS}/01-requirements/` to `{PROCESS}/03-stories/`: the approved requirements, user flows, architecture (with its core operations) and the stories of this channel with their criteria.
+- `{PROCESS}/01-requirements/WALKTHROUGH.md` and `{PROCESS}/04-ux-ui/mockups/`, when they exist: the rough mock-up the user already tried, and what they decided about it. Work it out in detail; do not start over.
 - `{ENGINE}/sats/channels/macos/template-04.md`, `{SKILL}/templates/texts.json`, `{SKILL}/templates/QUESTIONS.md`: the formats.
 
 ## Outputs (write only in `{PROCESS}/04-ux-ui/macos/`)

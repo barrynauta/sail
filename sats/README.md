@@ -12,6 +12,10 @@ Every project names its SAT (`sat`) and channels (`channels`) in `project.yaml` 
 | `dsc` | Data Space Component SAT | Simpl-Open components, DOME Bridge | `web` |
 | `pna` | Personal App SAT | Focus app v2 and other personal apps | `macos`, `cli` |
 
+## Start from the user's day (Personal App SAT, 23 Dec 2026)
+
+For an app that people use themselves, step 1 starts with three to five **day situations** the user dictates, and closes with a **walkthrough**: the user plays them in a rough clickable mock-up before the architecture starts. A SAT asks for this with `closes_with` under the step. The Data Space Component SAT does not. Tried first on Werf: it found basic actions that nobody had written down, and a build order that put the main use third ([the trial](https://github.com/barrynauta/werf/blob/main/docs/proposal-start-from-the-day.md)).
+
 ## Definition of Done
 
 Every `sat.yaml` has a `dod` list with the default Definition of Done of its type (rules DOD-01 to DOD-03). Fill it in per project: `dod` in project.yaml or lifecycle.yaml replaces the SAT's list. Check values: `all_criteria`, an acceptance check (regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces), `person` with `who`, or `none`.

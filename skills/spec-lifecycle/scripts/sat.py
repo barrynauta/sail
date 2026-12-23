@@ -44,6 +44,10 @@ def render(s, cfg):
             continue
         md.append(f"| {n} | `{st['writer']}` | {', '.join(st.get('templates', []))} | {st.get('writes', st.get('criteria', ''))} | "
                   f"{', '.join(st.get('inputs', []))} |")
+    for n, st in sorted(s.get("lifecycle", {}).get("steps", {}).items()):
+        c = st.get("closes_with") or {}
+        if c:
+            md += ["", f"Step {n} closes with a walkthrough before its approval: brief `{c['walkthrough']}`, template `{c['template']}`."]
     md += ["", f"Process steps in step 1: {s.get('lifecycle', {}).get('process_steps', '')}", "",
            "## NFRs (the engine's catalogue, applied by this SAT)", "",
            "Every item of `guidelines/nfr-catalogue.yaml` is stated: required or optional with a default target and how it "

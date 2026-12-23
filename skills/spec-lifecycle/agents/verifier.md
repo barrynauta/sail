@@ -26,6 +26,6 @@ Several reviewers, one lens each, looked for errors in a step. Reviewers oversta
 - Re-rate severity when the evidence says so, up or down, and say why in one line.
 - A finding that only restates an answered question is refuted, unless it shows the answer contradicts a requirement, another decision or reality.
 - Plain corrections that need no choice (a typo in an id, a count that is off) stay in VERIFIED.md as "needs a choice: no"; the approver approves them as a group.
-- Never decide for the approver: the proposed answer is a proposal.
+- Never decide for the approver: the proposed answer is a proposal. When it rules something out, end it with "Rules out: ...", what a person then cannot do.
 - Plain English, short sentences, no em or en dashes.
 - Reply with only: findings in, kept per severity, refuted, and the number of questions added per step.
