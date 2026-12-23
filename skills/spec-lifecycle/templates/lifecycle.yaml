@@ -42,6 +42,9 @@ coverage_exceptions: {}
 #  LIB-R09: "Reporting is out of scope for the first release (Q4)"
 #  listLoans 406: "Content negotiation is handled by the gateway (AD-07)"
 
+# Only for a SAT whose step 1 closes with a walkthrough (pna), when it cannot be done: the reason.
+# walkthrough_skipped: "The user is not available before March"
+
 # The guideline rules of this process. scripts/sat.py writes RULES.md from this section; writers and
 # reviewers read only that file. Without the section: the SAT's packs.
 rules:

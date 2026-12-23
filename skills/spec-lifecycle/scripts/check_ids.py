@@ -16,6 +16,9 @@ What it checks:
   COV-EXC  an exception in lifecycle.yaml (coverage_exceptions) that is not needed any more (warning)
   PR-UNRES a principle id (PRI-..) cited in the steps that is not in the principles file (lifecycle.yaml
            `principles`, default PRINCIPLES.md; only when that file exists)
+  FLOW-SIT a user flow of step 1 that names no day situation (only when step 1 has a SITUATIONS.md)
+  SIT-UNRES a situation (SIT-1) that is not in SITUATIONS.md; SIT-UNUSED one that no flow serves (warning);
+           SIT-NONE the SAT starts from situations and there is no SITUATIONS.md (warning)
   PR-UNUSED a principle of the principles file that no architecture decision of step 2 cites (warning)
 
 A criterion covers an operation when its "Traces to" names the operationId, when its story's
@@ -40,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lifecycle_common import (CAMEL, TRACES, Report, all_stories, base_parser, definition_id, find_ids, folder,  # noqa: E402
                               load_config, openapi_files, operations, path_key, read, rel, tables, walk)
+import walkthrough  # noqa: E402
 
 OWNERS = {"requirement": "requirements", "process_step": "requirements", "decision": "architecture",
           "interface": "architecture"}
@@ -203,9 +207,10 @@ def main():
             rep.warn("COV-EXC", "lifecycle.yaml", f"coverage exception {k} is not needed")
 
     n_pri = check_principles(cfg, rep)
+    n_sit = walkthrough.check_situations(cfg, rep)
 
     info = {
-        "principles": n_pri,
+        "principles": n_pri, "situations": n_sit,
         "root": str(cfg["root"]),
         "requirements": len(defs["requirement"]), "process steps": len(defs["process_step"]),
         "decisions": len(defs["decision"]), "interfaces": len(defs["interface"]),

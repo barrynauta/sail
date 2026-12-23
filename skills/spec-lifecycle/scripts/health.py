@@ -17,6 +17,8 @@ those signals side by side, per step, and says "not measured" where it has nothi
 Recording an approval (the approver decides; this only writes down what they said):
   python3 health.py path/to/process --approve 02 --by "architect (name)"
 It writes validation/approvals.json with the date, the hash of the step folder and the hash of the earlier steps.
+When the SAT closes the step with a walkthrough (pna, step 1), it refuses (exit code 3) until that is done:
+WALKTHROUGH.md with a second look and a decision on every finding, or `walkthrough_skipped` in lifecycle.yaml.
 
 Never fails on a process that is unhealthy: exit code 0. Exit code 2 when the folder does not exist.
 
@@ -36,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from lifecycle_common import base_parser, folder, load_config, read, rel, tables, walk  # noqa: E402
 from counts import questions  # noqa: E402
+import walkthrough  # noqa: E402
 
 STEPS = [("01", "requirements", "1 Requirements"), ("02", "architecture", "2 Architecture"),
          ("03", "stories", "3 Stories"), ("04", "ux", "4 UX and UI")]
@@ -238,6 +241,11 @@ def main():
     if args.approve:
         if not args.by:
             ap.error("--approve needs --by")
+        todo = walkthrough.missing(cfg, args.approve.zfill(2))
+        if todo:
+            print("not recorded: " + "; ".join(todo) + ". See SAT.md, or give the reason in lifecycle.yaml "
+                  "(walkthrough_skipped).", file=sys.stderr)
+            sys.exit(3)
         print(json.dumps(approve(cfg, args.approve.zfill(2), args.by), indent=1))
         return
     res = health(cfg, args.config)
