@@ -14,13 +14,14 @@ For the session that runs the skill, with the user. It comes after the requireme
 5. Ask them to think aloud. Do not help, hint or explain before they have tried.
 6. Write down every hesitation, wrong turn, "I expected" and "what is this?", in `{PROCESS}/01-requirements/WALKTHROUGH.md` (template `{ENGINE}/sats/pna/templates/01-walkthrough.md`), ids H1, H2, ... Write down what worked well too.
 7. Something that only the mock-up does wrong is marked as such; it is no finding about the requirements.
+8. At the end, ask one question about the whole: "What could go without you missing it?" Each answer is a finding, with "leave it out" as the proposal (NAT-21).
 
 ## Decide
 
-8. Give each finding the requirement it touches and a proposal: change a requirement, ask a question, or leave it. The user decides on each one. A remark in passing ("fine", "let's continue") is not a decision.
-9. The carrier writes the answers into step 1 and into the mock-up.
+9. Give each finding the requirement it touches and a proposal: change a requirement, ask a question, or leave it. The user decides on each one. A remark in passing ("fine", "let's continue") is not a decision.
+10. The carrier writes the answers into step 1 and into the mock-up.
 
 ## Second look
 
-10. Let the user play the same situations once more in the changed mock-up, and click around freely. New findings follow the same way. Record the date in the `Second look` line.
-11. Then the step is ready for approval. `health.py --approve 01` refuses while WALKTHROUGH.md is missing, has no second look, or has a finding without a decision. A project that cannot do it says why in lifecycle.yaml: `walkthrough_skipped: "<reason>"`.
+11. Let the user play the same situations once more in the changed mock-up, and click around freely. New findings follow the same way. Record the date in the `Second look` line.
+12. Then the step is ready for approval. `health.py --approve 01` refuses while WALKTHROUGH.md is missing, has no second look, or has a finding without a decision. A project that cannot do it says why in lifecycle.yaml: `walkthrough_skipped: "<reason>"`.

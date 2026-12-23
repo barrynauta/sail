@@ -11,7 +11,7 @@ for: personal apps - one user, local data first, native user interfaces (macOS a
 channels: [macos, cli]
 
 rule_packs: [core]
-rules_file: pna/rules.json      # NAT-01 to NAT-18: native app rules, next to the core engine rules
+rules_file: pna/rules.json      # NAT-01 to NAT-21: native app rules, next to the core engine rules
 
 nfr:
   # Every item of guidelines/nfr-catalogue.yaml (22 Dec 2026): required or optional with a default target and how
@@ -60,7 +60,7 @@ lifecycle:
     # 23 Dec 2026, tried on Werf: the user's day comes first, and the step closes with a walkthrough of a mock-up.
     1: {writer: "{ENGINE}/sats/pna/agents/writer-01-requirements.md",
         templates: ["{ENGINE}/sats/pna/templates/01-situations.md", "{SKILL}/templates/01-requirements.md"],
-        writes: "the day situations (SIT) first, then requirements and user flows (FLOW, each naming its situation) instead of business processes; the NFRs of this SAT as requirements",
+        writes: "the day situations (SIT) first, then the core in one sentence (NAT-21), then requirements and user flows (FLOW, each naming its situation) instead of business processes; the NFRs of this SAT as requirements",
         closes_with: {walkthrough: "{ENGINE}/sats/pna/agents/walkthrough.md", template: "{ENGINE}/sats/pna/templates/01-walkthrough.md"}}
     2: {writer: "{ENGINE}/sats/pna/agents/writer-02-architecture.md", templates: ["{ENGINE}/sats/pna/templates/02-architecture.md"],
         writes: "ARCHITECTURE.md: the shared core and its front ends, the state model, sequences, interfaces as a storage protocol, CLI commands and file formats; no OpenAPI, no business process views",
