@@ -18,6 +18,17 @@ AI writes code fast, but from unclear specs it writes the wrong thing fast. SAIL
 
 The spec sits in the centre of the software life cycle. Steps 1 to 4 (requirements, architecture, user stories with acceptance criteria, UX and UI) are SAIL's input, steps 5 and 6 (code, testing) its output, and what a run learns goes back into the spec as decisions. The inner ring is the approved baseline every step follows: guidelines, patterns, principles, standards and the Definition of Done, changed only through an architecture decision record (ADR). The outer ring is the governance around it: contracting, sovereignty, security, research and project management. SAIL does not cover the outer ring; an organisation that uses it does. More, with how much AI does per step: [docs/lifecycle.md](./docs/lifecycle.md).
 
+## One life cycle, a template per type of solution
+
+A service in a data space and an app on your own Mac go through the same seven steps, but not in the same way. A **solution architecture template** (SAT) describes one type of solution along those steps: what each step writes and in which format, the rules it follows, the quality targets it needs, who reviews it, and how it is built and tested. Every project names its SAT and its user interface channels; without them a run stops.
+
+| SAT | For | Channels | What is typical |
+|---|---|---|---|
+| Data Space Component (`dsc`) | services with an API, such as the Simpl-Open components | `web` | business processes, OpenAPI definitions, a common data model |
+| Personal App (`pna`) | apps for one user with local data, such as [Quadrant](https://github.com/barrynauta/quadrant) and [Werf](https://github.com/barrynauta/werf) | `macos`, `cli` | starts from situations in the user's day, and a walkthrough of a clickable mock-up before the architecture |
+
+A new type of solution gets its own SAT; the engine stays the same. More: [sats/README.md](./sats/README.md) and [docs/solution-architecture-templates.md](./docs/solution-architecture-templates.md).
+
 ## How it works
 
 ```mermaid
@@ -92,7 +103,7 @@ The engine (this repository) holds the steps, scripts and agent briefs. A **proj
 
 ```
 <project>/
-  project.yaml        engine path and pinned commit, conventions, rule packs, solution template
+  project.yaml        engine path and pinned commit, conventions, rule packs, SAT and channels
   factory             wrapper: ./factory <script> <args> runs the engine script for this project
   guidelines/         the programme's guidelines, and rules.json from step 11
   components/<name>/  sources.yaml, build.yaml, specs/, inventory/, validation/, decisions/
