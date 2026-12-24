@@ -108,3 +108,9 @@ def test_finish_line_reads_acceptance_and_verification(tmp_path):
     f = status.finish_line(d)
     assert f == {"verdict": "GOOD ENOUGH", "criteria_all_passing": 9, "criteria_with_a_scenario": 10, "scenarios": 5}
     assert "9 of 10" in status.render(status.summarise(d, now=NOW, held=False))
+
+
+def test_a_step_without_its_own_times_shows_its_agents_time(tmp_path):
+    steps = {"repair": {"status": "done", "repair_55op": agent(5.0, secs=2092)}}
+    s = status.summarise(make_run(tmp_path, "p-c-r8", steps), now=NOW, held=False)
+    assert s["steps"][0]["seconds"] == 2092
