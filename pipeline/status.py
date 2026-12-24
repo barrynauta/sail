@@ -99,6 +99,101 @@ def agents_of(step):
     return {k: v for k, v in step.items() if isinstance(v, dict) and "cost_usd" in v}
 
 
+LIFECYCLE = [("01", "Requirements", "01-requirements"), ("02", "Architecture", "02-architecture"),
+             ("03", "User stories and criteria", "03-stories"), ("04", "UX and UI", "04-ux-ui"),
+             ("05", "Code", "05-code"), ("06", "Testing", "06-testing"), ("07", "Documentation", "07-documentation")]
+RUN_STEP_LIFECYCLE = {"prepare": "05", "write": "05", "repair": "05", "fix": "05", "review": "06", "stack": "06",
+                      "suite": "06", "ui": "06", "rerun": "06", "store_down": "06", "scans": "06", "fuzz": "06",
+                      "load": "06", "verify": "06", "design": "06", "report": "07", "export": "07"}
+
+
+def build_phases(root):
+    """The build order of the architecture (a table under a heading with 'Build order'): number, name, done when."""
+    arch = Path(root) / "02-architecture" / "ARCHITECTURE.md"
+    if not arch.exists():
+        return []
+    phases, inside = [], False
+    for line in arch.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            inside = "build order" in line.lower()
+            continue
+        if not inside or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        m = re.match(r"(\d+)\s*(.*)", cells[0]) if cells else None
+        if not m or len(cells) < 2:
+            continue
+        name = m.group(2) or re.split(r"[:;(,]", cells[1])[0].strip()
+        phases.append({"n": int(m.group(1)), "name": name[:60], "done_when": cells[-1]})
+    return phases
+
+
+def lifecycle(data, run_dir, steps_in):
+    """Where the project stands in SAIL's seven steps, and which build phase this run builds. None without a
+    lifecycle folder (a project whose steps 1 to 4 live elsewhere)."""
+    pr = data.get("project_root")
+    root = Path(pr).parent if pr else None
+    if not root or not (root / "lifecycle.yaml").exists():
+        return None
+    try:
+        approvals = json.loads((root / "validation" / "approvals.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        approvals = {}
+    val = root / "validation"
+    current = next((n for n, st in steps_in.items() if isinstance(st, dict) and st.get("status") in ("running", "failed")),
+                   None)
+    if current is None:
+        current = next((n for n in STEPS if n not in steps_in), None)
+    run_step = RUN_STEP_LIFECYCLE.get(current or "", "")
+    steps = []
+    for num, name, folder in LIFECYCLE:
+        if num in approvals:
+            a = approvals[num]
+            status, detail = "approved", f"{a.get('date', '')}, {a.get('by', '')}".strip(", ")
+        elif num in ("05", "06", "07") and run_step and num <= run_step:
+            status = "in progress" if num == run_step else "in a run"
+            detail = f"{run_dir.name}" + (f", step {current}" if num == run_step and current else "")
+        elif num in ("05", "06") and run_step == "":
+            status, detail = "built", f"{run_dir.name}"
+        elif val.is_dir() and any(d.name.startswith(num + "-r") for d in val.iterdir()):
+            status, detail = "in validation", ""
+        elif (root / folder).is_dir() and any(p.suffix == ".md" for p in (root / folder).iterdir()):
+            status, detail = "draft", ""
+        else:
+            status, detail = "not started", ""
+        steps.append({"n": int(num), "name": name, "status": status, "detail": detail})
+    phases = build_phases(root)
+    scope = ((data.get("build_profile") or {}).get("scope") or {}).get("run") or ""
+    m = re.search(r"phase\s+(\d+)", scope, re.I)
+    ph = int(m.group(1)) if m else None
+    this = next((p for p in phases if p["n"] == ph), None)
+    return {"root": str(root), "steps": steps, "phases": phases, "phase": this,
+            "phase_count": max((p["n"] for p in phases), default=None)}
+
+
+def project_spend(run_dir, component):
+    """All runs of this component so far: count, agent cost and wall time (the cost of getting here)."""
+    runs = n = 0
+    cost = secs = 0.0
+    for d in Path(run_dir).parent.iterdir():
+        rj = d / "RUN.json"
+        if not d.is_dir() or not rj.exists():
+            continue
+        try:
+            data = json.loads(rj.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        if data.get("component") != component:
+            continue
+        runs += 1
+        for st in (data.get("steps") or {}).values():
+            if isinstance(st, dict) and not st.get("from_baseline"):
+                for a in agents_of(st).values():
+                    cost += a.get("cost_usd") or 0
+                    secs += a.get("seconds") or 0
+    return {"runs": runs, "cost_usd": round(cost, 2), "agent_seconds": round(secs)}
+
+
 def summarise(run_dir, now=None, held=None):
     """Everything this script shows, as one dict (also the --json output)."""
     now = now or datetime.datetime.now()
@@ -210,6 +305,8 @@ def summarise(run_dir, now=None, held=None):
                           if todo and data.get("component") and data.get("run") else None),
         "paused_after": pauses[-1].get("after") if state == "paused" else None,
         "steps": steps, "warnings": warnings, "finish": finish_line(run_dir),
+        "lifecycle": lifecycle(data, run_dir, steps_in),
+        "component_so_far": project_spend(run_dir, data.get("component")) if data.get("component") else None,
     }
     return out
 
@@ -298,6 +395,38 @@ def render(s):
         lines.append(f"  {s['purpose']}")
     for note in s.get("operator_notes") or []:
         lines.append(f"  This run: {note}")
+    lc = s.get("lifecycle")
+    if lc:
+        lines.append("")
+        lines.append("  SAIL steps:")
+        lmark = {"approved": ("✓", "32"), "built": ("✓", "32"), "in progress": ("●", "33;1"), "in a run": ("●", "33"),
+                 "in validation": ("◐", "36"), "draft": ("◐", "36"), "not started": ("○", "90")}
+        for st in lc["steps"]:
+            sym, col = lmark.get(st["status"], ("?", "0"))
+            detail = f"  ({st['detail']})" if st["detail"] else ""
+            lines.append(f"    {paint(sym, col)} {st['n']} {st['name']:<26} {st['status']}{detail}")
+        if lc.get("phase"):
+            p = lc["phase"]
+            lines.append(f"  Build phase {p['n']} of {lc['phase_count']}: {p['name']}. Done when: {p['done_when']}")
+            left = s.get("still_to_come") or {}
+            parts = []
+            if left.get("steps"):
+                est = (f", about {dur(left['expected_seconds'])} and {left['expected_cost_usd']:.2f} USD"
+                       if left.get("judged_by") else "")
+                parts.append(f"the rest of this run ({left['steps']} steps{est})")
+            doc = next((x for x in lc["steps"] if x["n"] == 7), None)
+            if doc and doc["status"] not in ("approved",):
+                parts.append("step 7 Documentation (no earlier run to judge its time by)")
+            parts.append("your check that it is done")
+            lines.append(f"  To finish phase {p['n']}: " + ", then ".join(parts) + ".")
+            later = [q for q in lc["phases"] if q["n"] > p["n"]]
+            if later:
+                lines.append(paint(f"  Phases {later[0]['n']} to {later[-1]['n']} have no runs yet, so no estimate.", "90"))
+    so_far = s.get("component_so_far")
+    if so_far and so_far["runs"]:
+        lines.append(f"  {s['component']} so far: {so_far['runs']} runs, {dur(so_far['agent_seconds'])} of agents,"
+                     f" {so_far['cost_usd']:.2f} USD")
+    lines.append("")
     done = [x for x in s["steps"] if x["status"] in ("done", "from base")]
     nxt = next((x for x in s["steps"] if x["status"] == "to come"), None)
     cur = next((x for x in s["steps"] if x["status"] in ("running", "failed")), None)

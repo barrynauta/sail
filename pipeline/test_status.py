@@ -130,3 +130,38 @@ def test_says_what_follows_with_expectations_from_the_base_run(tmp_path):
     assert s["operator_notes"] == ["repair: operator: O1 to O5, at most 20 USD"]
     text = status.render(s)
     assert "run 9 = the app" in text and "Next: ui" in text and "Continue with" in text
+
+
+def test_lifecycle_steps_phase_and_spend(tmp_path):
+    proj = tmp_path / "proj"
+    (proj / "factory").mkdir(parents=True)
+    (proj / "lifecycle.yaml").write_text("process: P\n")
+    (proj / "validation").mkdir()
+    (proj / "validation" / "approvals.json").write_text(json.dumps(
+        {"01": {"by": "B", "date": "2026-12-23"}, "02": {"by": "B", "date": "2026-12-23"}}))
+    (proj / "validation" / "03-r1").mkdir()
+    (proj / "02-architecture").mkdir()
+    (proj / "02-architecture" / "ARCHITECTURE.md").write_text(
+        "## 8.1 Build order\n\n| Phase | What | Done when |\n|---|---|---|\n"
+        "| 0 Trial | x | tests have a result |\n| 1 File manager | y | used for a day |\n| 2 Claude | z | a plan |\n")
+    runs = tmp_path / "runs"
+    make_run(runs, "p-c-r0", {"write": {"status": "done", "write_code": agent(10.0)}})
+    steps = {"prepare": {"status": "done"}, "write": {"status": "done", "w": agent(2.0)},
+             "review": {"status": "running", "start": "2026-12-24T11:59:00"}}
+    d = make_run(runs, "p-c-r1", steps, run="r1", project_root=str(proj / "factory"),
+                 build_profile={"scope": {"run": "run 1 = phase 1, the app"}})
+    s = status.summarise(d, now=NOW, held=True)
+    lc = s["lifecycle"]
+    assert [x["status"] for x in lc["steps"]] == ["approved", "approved", "in validation", "not started",
+                                                 "in a run", "in progress", "not started"]
+    assert lc["phase"] == {"n": 1, "name": "File manager", "done_when": "used for a day"}
+    assert lc["phase_count"] == 2
+    assert s["component_so_far"] == {"runs": 2, "cost_usd": 12.0, "agent_seconds": 120}
+    text = status.render(s)
+    assert "Build phase 1 of 2: File manager" in text and "To finish phase 1" in text
+    assert "Phases 2 to 2 have no runs yet" in text
+
+
+def test_no_lifecycle_without_a_lifecycle_folder(tmp_path):
+    d = make_run(tmp_path, "p-c-r1", {"prepare": {"status": "done"}})
+    assert status.summarise(d, now=NOW, held=False)["lifecycle"] is None
