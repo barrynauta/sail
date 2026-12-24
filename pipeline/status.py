@@ -43,6 +43,25 @@ except Exception:  # the script also works without a project folder
 
 STEPS = ["prepare", "write", "review", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
          "verify", "design", "report", "export"]  # the order of run.py; test_status checks they stay equal
+STEP_TEXT = {  # one line each, from the step list in run.py's docstring
+    "prepare": "two isolated workspaces from the frozen specs",
+    "write": "the test writer and the code writer build, in parallel",
+    "review": "a second agent reviews the test suite; the test writer fixes it",
+    "repair": "an operator repair, approved by the owner",
+    "stack": "start the build",
+    "suite": "the black-box test suite against the build",
+    "ui": "an agent writes the UI tests, then the UI suite runs",
+    "fix": "one fix round: the code writer gets the failed scenarios",
+    "rerun": "the suites again, after the fix",
+    "store_down": "the suite with the data store down",
+    "scans": "security scans of the build (Trivy, Semgrep, gitleaks, Sonar)",
+    "fuzz": "fuzzing of the API",
+    "load": "the load test, when the suite has one",
+    "verify": "count criteria, decisions and scenarios that pass",
+    "design": "an independent agent reviews the design",
+    "report": "an agent writes the final report",
+    "export": "copy the run into the project, secrets stripped",
+}
 WARN_SHARE = 0.8
 AT_MOST = re.compile(r"at most\s+(?:USD\s*)?(\d+(?:\.\d+)?)\s*(?:USD)?", re.I)
 
@@ -134,8 +153,26 @@ def summarise(run_dir, now=None, held=None):
     todo = [s for s in STEPS if s not in done_names]
     last_known = max((STEPS.index(s) for s in done_names if s in STEPS), default=-1)
     todo = [s for s in todo if STEPS.index(s) > last_known]
+    base_name = next((st.get("from_baseline") for st in steps_in.values()
+                      if isinstance(st, dict) and isinstance(st.get("from_baseline"), str)), None) \
+        or (data.get("baseline") or {}).get("from") or (data.get("extend") or {}).get("from")
+    base_steps = {}
+    if base_name and (run_dir.parent / base_name / "RUN.json").exists():
+        try:
+            base_steps = json.loads((run_dir.parent / base_name / "RUN.json").read_text(encoding="utf-8")).get("steps") or {}
+        except ValueError:
+            base_steps = {}
+    est_secs = est_cost = 0.0
     for s in todo:
-        steps.append({"name": s, "status": "to come", "seconds": None, "cost_usd": 0.0, "agents": []})
+        b = base_steps.get(s) if isinstance(base_steps.get(s), dict) else None
+        e_secs = b.get("seconds") if b and b.get("status") == "done" else None
+        e_cost = sum((a.get("cost_usd") or 0) for a in agents_of(b).values()) if b else None
+        est_secs += e_secs or 0
+        est_cost += e_cost or 0
+        steps.append({"name": s, "status": "to come", "seconds": None, "cost_usd": 0.0, "agents": [],
+                      "expected_seconds": e_secs, "expected_cost_usd": round(e_cost, 2) if e_cost is not None else None})
+    for st in steps:
+        st["what"] = STEP_TEXT.get(st["name"], "")
 
     statuses = [s["status"] for s in steps]
     pauses = data.get("pauses") or []
@@ -162,9 +199,15 @@ def summarise(run_dir, now=None, held=None):
         "agent_seconds": round(sum((a.get("seconds") or 0) for s in steps if s["status"] != "from base"
                                    for a in s["agents"])),
         "cost_usd": round(cost_run, 2), "cost_from_base_usd": round(cost_base, 2), "cap_per_agent_usd": cap,
-        "extends": next((st.get("from_baseline") for st in steps_in.values()
-                         if isinstance(st, dict) and isinstance(st.get("from_baseline"), str)), None)
-        or (data.get("baseline") or {}).get("from") or (data.get("extend") or {}).get("from"),
+        "extends": base_name,
+        "purpose": ((data.get("build_profile") or {}).get("scope") or {}).get("run"),
+        "operator_notes": [f"{n}: {st['by']}" for n, st in steps_in.items() if isinstance(st, dict)
+                           and not st.get("from_baseline") and str(st.get("by", "")).startswith("operator")],
+        "still_to_come": {"steps": len(todo), "expected_seconds": round(est_secs) if base_steps else None,
+                          "expected_cost_usd": round(est_cost, 2) if base_steps else None, "judged_by": base_name
+                          if base_steps else None},
+        "continue_with": (f"./factory run {data.get('component')} {data.get('run')} --from {todo[0]}"
+                          if todo and data.get("component") and data.get("run") else None),
         "paused_after": pauses[-1].get("after") if state == "paused" else None,
         "steps": steps, "warnings": warnings, "finish": finish_line(run_dir),
     }
@@ -251,28 +294,66 @@ def render(s):
     if s["cost_from_base_usd"]:
         head += paint(f" (+{s['cost_from_base_usd']:.2f} from {s['extends'] or 'base'})", "90")
     lines.append(head)
+    if s.get("purpose"):
+        lines.append(f"  {s['purpose']}")
+    for note in s.get("operator_notes") or []:
+        lines.append(f"  This run: {note}")
+    done = [x for x in s["steps"] if x["status"] in ("done", "from base")]
+    nxt = next((x for x in s["steps"] if x["status"] == "to come"), None)
+    cur = next((x for x in s["steps"] if x["status"] in ("running", "failed")), None)
+    if s["state"] == "running" and cur:
+        say = f"Running {cur['name']} for {dur(cur['seconds'])}: {cur['what']}."
+    elif s["state"] == "running":
+        say = "Running, between steps."
+    elif s["state"] == "paused":
+        say = f"Paused after {s['paused_after']}: waiting for you to read it."
+    elif s["state"] == "failed" and cur:
+        say = f"Failed at {cur['name']}: {cur['what']}."
+    elif s["state"] == "stopped" and cur:
+        say = f"Stopped in {cur['name']}: marked running, but no process holds the run lock (killed or crashed)."
+    elif s["state"] == "finished":
+        say = "Finished."
+    elif done:
+        say = f"Nothing is running. It stopped after {done[-1]['name']}."
+    else:
+        say = "Not started."
+    if nxt and s["state"] != "running":
+        say += f" Next: {nxt['name']}, {nxt['what']}."
+    lines.append(paint(f"  {say}", STATE_COLOUR.get(s["state"], "0")))
     if s["state"] == "running" and s["lock"]:
         lines.append(paint(f"  {s['lock']}", "90"))
-    if s["state"] == "paused":
-        lines.append(paint(f"  paused after {s['paused_after']}: waiting for you; go on with --from <next step>", "36"))
-    if s["state"] == "stopped":
-        lines.append(paint("  a step is marked running but no process holds the run lock: killed or crashed", "31"))
     lines.append("")
     w = max(len(x["name"]) for x in s["steps"]) if s["steps"] else 8
     for st in s["steps"]:
         sym, col = MARK.get(st["status"], ("?", "0"))
+        if st["status"] == "to come":
+            exp = ""
+            if st.get("expected_seconds") is not None:
+                exp = f"~{dur(st['expected_seconds'])}"
+            if st.get("expected_cost_usd"):
+                exp += f" ~{st['expected_cost_usd']:.2f} USD"
+            lines.append(paint(f"  {sym} {st['name']:<{w}}  {exp:<20} {st['what']}", "90"))
+            continue
         cost = f"{st['cost_usd']:>7.2f} USD" if st["cost_usd"] else " " * 11
-        extra = "" if st["status"] in ("done", "to come") else st["status"]
-        if st["status"] == "running":
-            extra = "running"
+        extra = "" if st["status"] == "done" else st["status"]
         line = f"  {paint(sym, col)} {st['name']:<{w}}  {dur(st['seconds']):>7}  {cost}  {extra}"
-        lines.append(paint(line, "90") if st["status"] in ("to come", "from base") else line)
+        lines.append(paint(line, "90") if st["status"] == "from base" else line)
         for a in st["agents"]:
             share = f"  {a['share_of_cap']:.0%} of limit" if a["share_of_cap"] is not None else ""
             alin = f"      {a['name']:<14} {a['model'] or '':<8} {dur(a['seconds']):>7}  {a['cost_usd']:>7.2f} USD{share}"
             if a["error"]:
                 alin += "  error"
             lines.append(paint(alin, "90"))
+    left = s.get("still_to_come") or {}
+    if left.get("steps"):
+        lines.append("")
+        txt = f"  Still to come: {left['steps']} steps"
+        if left.get("judged_by"):
+            txt += (f", about {dur(left['expected_seconds'])} and {left['expected_cost_usd']:.2f} USD"
+                    f" (as they took in {left['judged_by']})")
+        lines.append(txt + ".")
+        if s.get("continue_with") and s["state"] in ("idle", "paused", "failed", "stopped"):
+            lines.append(f"  Continue with: {s['continue_with']}")
     f = s["finish"]
     if f:
         lines.append("")
@@ -283,7 +364,7 @@ def render(s):
             parts.append(f"criteria {f.get('criteria_all_passing')} of {f['criteria_with_a_scenario']} passing")
         if "scenarios" in f:
             parts.append(f"scenarios {f.get('passed')} passed, {f.get('failed')} failed, {f.get('skipped')} skipped")
-        lines.append("  finish: " + "; ".join(parts))
+        lines.append("  Finish: " + "; ".join(parts))
     for wmsg in s["warnings"]:
         lines.append(paint(f"  ⚠ {wmsg}", "33"))
     return "\n".join(lines)
