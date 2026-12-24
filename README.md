@@ -120,6 +120,7 @@ The commands you use most:
 | `./factory baseline <component> <base> <new>` | Patch an accepted build: one more fix round and the checks |
 | `./factory extend <component> <base> <new>` | Add new scope on top of an accepted build, with frozen parts |
 | `./factory runlog <component> <run>` | What happened in a run, step by step |
+| `./factory status [run] [--watch] [--json]` | Where a run is, its time and cost per step and agent, warnings near a cost limit |
 | `./factory workflow list` | Other ways in: retro-documentation of existing code, and more planned |
 | `./factory benchmark table` | How other models do as code writer on a fixed exam |
 
