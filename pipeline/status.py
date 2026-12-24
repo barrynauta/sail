@@ -118,6 +118,8 @@ def summarise(run_dir, now=None, held=None):
         m = AT_MOST.search(str(st.get("by", "")))
         if m and step_cost > float(m.group(1)) and not base:
             warnings.append(f"{name}: {step_cost:.2f} USD, approved at most {m.group(1)} USD")
+        if secs is None and agents:  # a step without its own times (an operator step): the agents' time
+            secs = sum((a["seconds"] or 0) for a in agents)
         if base:
             cost_base += step_cost
         else:
