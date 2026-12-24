@@ -114,3 +114,19 @@ def test_a_step_without_its_own_times_shows_its_agents_time(tmp_path):
     steps = {"repair": {"status": "done", "repair_55op": agent(5.0, secs=2092)}}
     s = status.summarise(make_run(tmp_path, "p-c-r8", steps), now=NOW, held=False)
     assert s["steps"][0]["seconds"] == 2092
+
+
+def test_says_what_follows_with_expectations_from_the_base_run(tmp_path):
+    make_run(tmp_path, "p-c-r0", {"ui": {"status": "done", "seconds": 600, "agent_60": agent(3.0)},
+                                  "fix": {"status": "done", "seconds": 300}})
+    steps = {"suite": {"status": "done", "from_baseline": "p-c-r0"},
+             "repair": {"status": "done", "by": "operator: O1 to O5, at most 20 USD", "r": agent(5.0)}}
+    d = make_run(tmp_path, "p-c-r9", steps, run="r9", build_profile={"scope": {"run": "run 9 = the app"}})
+    s = status.summarise(d, now=NOW, held=False)
+    ui = next(x for x in s["steps"] if x["name"] == "ui")
+    assert (ui["expected_seconds"], ui["expected_cost_usd"]) == (600, 3.0)
+    assert s["still_to_come"]["expected_seconds"] == 900 and s["still_to_come"]["judged_by"] == "p-c-r0"
+    assert s["continue_with"] == "./factory run c r9 --from ui"
+    assert s["operator_notes"] == ["repair: operator: O1 to O5, at most 20 USD"]
+    text = status.render(s)
+    assert "run 9 = the app" in text and "Next: ui" in text and "Continue with" in text
