@@ -41,13 +41,16 @@ try:
 except Exception:  # the script also works without a project folder
     CFG = {}
 
-STEPS = ["prepare", "write", "review", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
+STEPS = ["prepare", "write", "review", "bug_test", "reproduce", "bug_fix", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
          "verify", "design", "report", "export"]  # the order of run.py; test_status checks they stay equal
 STEP_TEXT = {  # one line each, from the step list in run.py's docstring
     "prepare": "two isolated workspaces from the frozen specs",
     "write": "the test writer and the code writer build, in parallel",
     "review": "a second agent reviews the test suite; the test writer fixes it",
     "repair": "an operator repair, approved by the owner",
+    "bug_test": "bug-fix run: the test writer turns the bug report into a sealed regression test",
+    "reproduce": "bug-fix run: the new test must fail on the build with the bug",
+    "bug_fix": "bug-fix run: the code writer patches the build, without seeing the test",
     "stack": "start the build",
     "suite": "the black-box test suite against the build",
     "ui": "an agent writes the UI tests, then the UI suite runs",
@@ -64,6 +67,14 @@ STEP_TEXT = {  # one line each, from the step list in run.py's docstring
 }
 WARN_SHARE = 0.8
 AT_MOST = re.compile(r"at most\s+(?:USD\s*)?(\d+(?:\.\d+)?)\s*(?:USD)?", re.I)
+
+
+BUG_STEPS = ("bug_test", "reproduce", "bug_fix")
+
+
+def steps_of(data):
+    """The steps a run goes through: the bug-fix steps only in a bug-fix run (RUN.json `bugfix`)."""
+    return [x for x in STEPS if x not in BUG_STEPS or data.get("bugfix")]
 
 
 def runs_root():
@@ -143,7 +154,7 @@ def lifecycle(data, run_dir, steps_in):
     current = next((n for n, st in steps_in.items() if isinstance(st, dict) and st.get("status") in ("running", "failed")),
                    None)
     if current is None:
-        current = next((n for n in STEPS if n not in steps_in), None)
+        current = next((n for n in steps_of(data) if n not in steps_in), None)
     run_step = RUN_STEP_LIFECYCLE.get(current or "", "")
     steps = []
     for num, name, folder in LIFECYCLE:
@@ -245,7 +256,7 @@ def summarise(run_dir, now=None, held=None):
         steps.append({"name": name, "status": status, "seconds": round(secs) if secs is not None else None,
                       "cost_usd": round(step_cost, 2), "agents": agents})
     done_names = {s["name"] for s in steps}
-    todo = [s for s in STEPS if s not in done_names]
+    todo = [s for s in steps_of(data) if s not in done_names]
     last_known = max((STEPS.index(s) for s in done_names if s in STEPS), default=-1)
     todo = [s for s in todo if STEPS.index(s) > last_known]
     base_name = next((st.get("from_baseline") for st in steps_in.values()

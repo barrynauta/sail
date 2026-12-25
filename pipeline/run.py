@@ -18,6 +18,14 @@ Steps (agents run headless through the Claude Code CLI, `claude -p`):
   write        agents 40 (test writer) and 50 (code writer), in parallel
   review       agent 45a (suite review, saved as tests/review/SUITE-REVIEW.md), then 45b (the test writer
                of step 40, resumed, fixes or rejects each finding; its answer is appended)
+  bug_test     only in a bug-fix run (bugfix.py, 25 Dec 2026): the test writer, resumed, turns the bug report
+               into a regression scenario tagged @REG-nnn, never seeing the code; the suite is sealed again
+  reproduce    only in a bug-fix run: stack.sh up on the build with the bug, the suites, and the new scenario
+               must fail; when it passes the run stops (the fix would be unproven). Results in
+               tests/work/reports/before-bugfix/
+  bug_fix      only in a bug-fix run: the code writer, resumed, gets the bug report and how the test fails
+               (never the test) and patches the build. At verify, bugfix.py judges FIX PROVEN or NOT PROVEN
+               and writes report/bugfix.md and bugfix.patch
   stack        build/work/stack.sh up (the build's own start command, idempotent)
   suite        tests/work/run.sh api. Every suite run (here, ui, rerun, store_down) first restarts the stub
                services and stops when a service that ran before it stopped during it (stack_guard.py)
@@ -133,9 +141,10 @@ import clean_env  # noqa: E402
 import stub_lint  # noqa: E402
 
 PIPE = ENGINE / "pipeline"
-STEPS = ["prepare", "write", "review", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
+STEPS = ["prepare", "write", "review", "bug_test", "reproduce", "bug_fix", "stack", "suite", "ui", "fix", "rerun", "store_down", "scans", "fuzz", "load",
          "verify", "design", "report", "export"]
-SEAL_AFTER = ("review", "ui")                     # the test side is done: take the suite seal
+SEAL_AFTER = ("review", "bug_test", "ui")         # the test side is done: take the suite seal
+BUG_STEPS = ("bug_test", "reproduce", "bug_fix")  # only in a bug-fix run (bugfix.py); no-ops otherwise
 SEAL_CHECKED = STEPS[STEPS.index("review") + 1:]  # compare the seal before each of these
 SEAL_SKIP_DIRS = ("node_modules", "__pycache__")
 REVIEW_AGAIN = ("Your last answer did not contain the review itself. The orchestrator keeps only your final "
@@ -520,6 +529,79 @@ class Run:
         """agents.split_code: step 50 as a backend writer and a UI writer (off by default; next cycle)."""
         return bool(self.ag.get("split_code"))
 
+    def bugfix(self):
+        """A bug-fix run (bugfix.py): RUN.json `bugfix` with the REG id, the baseline and the report, or None."""
+        return self.state().get("bugfix")
+
+    def s_bug_test(self):
+        bf = self.bugfix()
+        if not bf:
+            print("  not a bug-fix run: skipped")
+            return
+        session = ((self.state().get("steps") or {}).get("write", {}).get("write_tests") or {}).get("session_id")
+        prompt = (self.fill(brief("40-test-writer.md", "## 41: bug test")).replace("{REG}", bf["id"])
+                  + "\n## The bug report\n\n" + bf["report"])
+        ans, rec = self.agent("bug_test", "bug_test_41", prompt, [self.dir / "tests"], resume=session,
+                              model_key="write_tests")
+        if self.dry:
+            return
+        (self.dir / "tests/review").mkdir(parents=True, exist_ok=True)
+        (self.dir / "tests/review/BUG-TEST.md").write_text("# Bug test (step 41)\n\n" + ans.strip() + "\n", encoding="utf-8")
+        self.mark("bug_test", bug_test_41=rec)
+        tag = re.compile(r"@" + re.escape(bf["id"]) + r"\b")
+        if not any(tag.search(f.read_text(encoding="utf-8")) for f in (self.dir / "tests/work").rglob("*.feature")):
+            raise RuntimeError(f"no scenario tagged @{bf['id']} in tests/work after the bug test; see "
+                               "tests/review/BUG-TEST.md. Resume with --from bug_test")
+
+    def s_reproduce(self):
+        bf = self.bugfix()
+        if not bf:
+            print("  not a bug-fix run: skipped")
+            return
+        import bugfix
+        self.s_stack()
+        rep = self.dir / "tests/work/reports"
+        self.suite("api")
+        st = bugfix.merged(*bugfix.read_reports(rep)) if not self.dry else {}
+        if not self.dry and bugfix.reg_status(st, bf["id"]) == "missing":
+            self.suite("ui")
+            st = bugfix.merged(*bugfix.read_reports(rep))
+        if self.dry:
+            return
+        keep = rep / "before-bugfix"
+        if keep.exists():
+            shutil.rmtree(keep)
+        keep.mkdir(parents=True)
+        for f in rep.glob("*.json"):
+            shutil.copy(f, keep / f.name)
+        found = bugfix.reg_status(st, bf["id"])
+        rows = [r for r in self.failed_scenarios() if re.search(r"@" + re.escape(bf["id"]) + r"\b", r)]
+        self.mark("reproduce", reg=bf["id"], result=found, failure="\n".join(rows))
+        if found != "failed":
+            raise RuntimeError(f"{bf['id']}: the new scenario is {found} on the build with the bug, so a fix would be "
+                               "unproven. A person decides: the scenario misses the bug (fix it in the suite, then "
+                               "--reseal and --from reproduce), or the bug is not in this build.")
+        print(f"  {bf['id']} reproduced: the new scenario fails on the build with the bug")
+
+    def s_bug_fix(self):
+        bf = self.bugfix()
+        if not bf:
+            print("  not a bug-fix run: skipped")
+            return
+        how = (self.state().get("steps") or {}).get("reproduce", {}).get("failure") or "(dry run)"
+        prompt = (self.fill(brief("50-code-writer.md", "## 56: bug fix")) + "\n## The bug report\n\n" + bf["report"]
+                  + "\n## How the sealed test fails on your build\n\n" + how + "\n")
+        session = ((self.state().get("steps") or {}).get("write", {}).get("write_code") or {}).get("session_id")
+        ans, rec = self.agent("bug_fix", "bug_fix_56", prompt, [self.dir / "build"], resume=session,
+                              model_key="write_code")
+        if not self.dry:
+            fb = self.dir / "build/feedback"
+            fb.mkdir(parents=True, exist_ok=True)
+            (fb / "BUG-FIX.md").write_text(f"# Bug fix {bf['id']} (step 56)\n\n## Given to the code writer\n\n{how}\n\n"
+                                          f"## Answer of the code writer\n\n{ans.strip()}\n", encoding="utf-8")
+            self.mark("bug_fix", bug_fix_56=rec)
+        self.check_seal("the bug fix")
+
     def extending(self):
         """An extension run (extend.py) starts from an accepted build: RUN.json `extend`, or None."""
         return self.state().get("extend")
@@ -835,8 +917,9 @@ class Run:
         # results (run 10 of the first project lost 457 API results that way). Restore them after the agent.
         # When the agent changed the harness (run.sh, support or step code, as in run 11), the restored results
         # are stale: run the API suite again instead.
-        if self.suite_reused():
-            print(f"  suite reused from {self.suite_reused()} (benchmark): no UI writer, only the UI suite")
+        if self.suite_reused() or self.bugfix():
+            why = f"suite reused from {self.suite_reused()} (benchmark)" if self.suite_reused() else "bug-fix run, sealed suite"
+            print(f"  {why}: no UI writer, only the UI suite")
             self.suite("ui")
             return
         rep = self.dir / "tests/work/reports"
@@ -1218,6 +1301,12 @@ class Run:
             raise RuntimeError(f"acceptance.py failed ({v.returncode})\n{v.stdout[-2000:]}\n{v.stderr[-2000:]}")
         print("  " + last(v))
         self.mark("verify", verdict=last(v).split(":")[0])
+        if self.bugfix() and not self.dry:
+            import bugfix
+            from baseline import run_dir
+            res = bugfix.judge(self.dir, run_dir(self.comp_name, self.bugfix()["from"]))
+            print(f"  bug fix {res['reg']}: {res['verdict']}" + (f" ({'; '.join(res['why'])})" if res["why"] else ""))
+            self.mark("verify", bugfix=res["verdict"])
 
     def s_design(self):
         text, rec = self.agent("design", "design_70c", self.fill(brief("70-verify.md", "## 70c: brief")), [self.dir / "build"])
@@ -1407,7 +1496,7 @@ def main():
     if bad:
         sys.exit(f"unknown steps: {bad}; steps are {STEPS}")
     if a.start and not a.dry_run:
-        missing = [s for s in STEPS[:STEPS.index(a.start)] if not r.done(s)]
+        missing = [s for s in STEPS[:STEPS.index(a.start)] if not r.done(s) and not (s in BUG_STEPS and not r.bugfix())]
         if missing:
             sys.exit(f"--from {a.start}: these earlier steps are not done: {missing}")
     if not a.dry_run:
