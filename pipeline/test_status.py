@@ -165,3 +165,33 @@ def test_lifecycle_steps_phase_and_spend(tmp_path):
 def test_no_lifecycle_without_a_lifecycle_folder(tmp_path):
     d = make_run(tmp_path, "p-c-r1", {"prepare": {"status": "done"}})
     assert status.summarise(d, now=NOW, held=False)["lifecycle"] is None
+
+
+def full(write, ui, start):
+    return {"write": {"status": "done", "start": start, "seconds": write}, "ui": {"status": "done", "seconds": ui},
+            "fix": {"status": "done", "seconds": 400}, "export": {"status": "done", "seconds": 0}}
+
+
+def test_a_build_is_judged_by_the_last_full_build_not_by_a_repair_run(tmp_path):
+    make_run(tmp_path, "p-c-r1", full(100, 10, "2026-12-22T10:00:00"))
+    make_run(tmp_path, "p-c-r2", full(9000, 7200, "2026-12-23T10:00:00"))
+    repair = full(9000, None, "2026-12-23T10:00:00")
+    repair["write"]["from_baseline"] = "p-c-r2"
+    make_run(tmp_path, "p-c-r2b", repair)
+    make_run(tmp_path, "p-c-other", full(1, 1, "2026-12-23T20:00:00"), component="other")
+    steps = {"prepare": {"status": "done", "by": "extend.py"},
+             "write": {"status": "done", "start": "2026-12-24T08:00:00", "seconds": 60},
+             "ui": {"status": "running", "start": "2026-12-24T11:30:00"}}
+    s = status.summarise(make_run(tmp_path, "p-c-r3", steps, extend={"from": "p-c-r2b"}), now=NOW, held=True)
+    assert s["still_to_come"]["judged_by"] == "p-c-r2" and s["extends"] == "p-c-r2b"
+    assert s["still_to_come"]["expected_seconds"] == (7200 - 1800) + 400
+
+
+def test_a_repair_run_is_still_judged_by_its_base(tmp_path):
+    make_run(tmp_path, "p-c-r2", full(9000, 7200, "2026-12-23T10:00:00"))
+    base = full(9000, 50, "2026-12-23T10:00:00")
+    base["write"]["from_baseline"] = "p-c-r2"
+    make_run(tmp_path, "p-c-r2b", base)
+    steps = {"write": {"status": "done", "from_baseline": "p-c-r2b", "start": "2026-12-23T10:00:00"}}
+    s = status.summarise(make_run(tmp_path, "p-c-r2c", steps), now=NOW, held=False)
+    assert s["still_to_come"]["judged_by"] == "p-c-r2b"

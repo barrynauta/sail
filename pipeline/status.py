@@ -205,6 +205,44 @@ def project_spend(run_dir, component):
     return {"runs": runs, "cost_usd": round(cost, 2), "agent_seconds": round(secs)}
 
 
+def read_steps(run_dir):
+    """The steps of a run from its RUN.json, or {}."""
+    try:
+        steps = json.loads((Path(run_dir) / "RUN.json").read_text(encoding="utf-8")).get("steps")
+    except (OSError, ValueError):
+        return {}
+    return steps if isinstance(steps, dict) else {}
+
+
+def writes_itself(steps):
+    """True when the run writes code itself: its write step is not taken over from another run."""
+    w = steps.get("write")
+    return isinstance(w, dict) and not w.get("from_baseline")
+
+
+def full_build_before(run_dir, data):
+    """The latest earlier run of the same component that wrote its own code and was exported, or None. A repair run
+    takes over the write step and often the UI step, so its times say little about a build."""
+    def began(steps):
+        return parse_time((steps.get("write") or {}).get("start"))
+    mine, best = began(data.get("steps") or {}), None
+    for rj in sorted(run_dir.parent.glob("*/RUN.json")):
+        if rj.parent == run_dir:
+            continue
+        try:
+            other = json.loads(rj.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        steps = other.get("steps") or {}
+        if (other.get("project"), other.get("component")) != (data.get("project"), data.get("component")) \
+                or not writes_itself(steps) or (steps.get("export") or {}).get("status") != "done":
+            continue
+        at = began(steps)
+        if at and (mine is None or at < mine) and (best is None or at > best[0]):
+            best = (at, rj.parent.name)
+    return best[1] if best else None
+
+
 def summarise(run_dir, now=None, held=None):
     """Everything this script shows, as one dict (also the --json output)."""
     now = now or datetime.datetime.now()
@@ -262,13 +300,15 @@ def summarise(run_dir, now=None, held=None):
     base_name = next((st.get("from_baseline") for st in steps_in.values()
                       if isinstance(st, dict) and isinstance(st.get("from_baseline"), str)), None) \
         or (data.get("baseline") or {}).get("from") or (data.get("extend") or {}).get("from")
-    base_steps = {}
-    if base_name and (run_dir.parent / base_name / "RUN.json").exists():
-        try:
-            base_steps = json.loads((run_dir.parent / base_name / "RUN.json").read_text(encoding="utf-8")).get("steps") or {}
-        except ValueError:
-            base_steps = {}
+    # A build is judged by an earlier build, not by the small repair run it often starts from.
+    judge = base_name
+    if writes_itself(steps_in):
+        judge = full_build_before(run_dir, data) or base_name
+    base_steps = read_steps(run_dir.parent / judge) if judge else {}
     est_secs = est_cost = 0.0
+    for s in steps:  # what the running step still needs, if it takes as long as it did then
+        if s["status"] == "running" and isinstance(base_steps.get(s["name"]), dict):
+            est_secs += max(0, (base_steps[s["name"]].get("seconds") or 0) - (s["seconds"] or 0))
     for s in todo:
         b = base_steps.get(s) if isinstance(base_steps.get(s), dict) else None
         e_secs = b.get("seconds") if b and b.get("status") == "done" else None
@@ -310,7 +350,7 @@ def summarise(run_dir, now=None, held=None):
         "operator_notes": [f"{n}: {st['by']}" for n, st in steps_in.items() if isinstance(st, dict)
                            and not st.get("from_baseline") and str(st.get("by", "")).startswith("operator")],
         "still_to_come": {"steps": len(todo), "expected_seconds": round(est_secs) if base_steps else None,
-                          "expected_cost_usd": round(est_cost, 2) if base_steps else None, "judged_by": base_name
+                          "expected_cost_usd": round(est_cost, 2) if base_steps else None, "judged_by": judge
                           if base_steps else None},
         "continue_with": (f"./factory run {data.get('component')} {data.get('run')} --from {todo[0]}"
                           if todo and data.get("component") and data.get("run") else None),
