@@ -95,7 +95,7 @@ flowchart LR
 2. **Validate (20 to 23).** Scripts find candidates, agents judge them: acceptance criteria, APIs, business processes, domain language.
 3. **Decide (29, 30).** Questions go to the spec owners; every gap gets a decision a person approves. A gate stops the build until every blocker is closed.
 4. **Build (40 to 60).** A test writer and a code writer in isolated workspaces, a second reader for the suite, UI tests against the running build.
-5. **Verify (70).** The suite, a rerun for unstable tests, fuzzing, scans, a load test, an independent design review and a report with one verdict: GOOD ENOUGH or NOT GOOD ENOUGH.
+5. **Verify (70).** The suite, a rerun for unstable tests, fuzzing, scans, a load test, an independent design review and a report with one verdict: GOOD ENOUGH or NOT GOOD ENOUGH (CANNOT VERIFY from the next cycle, when a deciding check has no result).
 
 Each step in detail, with its files: [docs/pipeline.md](./docs/pipeline.md).
 
