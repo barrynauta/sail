@@ -1214,7 +1214,7 @@ class Run:
                   "runtime_errors": {"ok": bool(rt) and not rt["summary"]["errors"], "line": runtime_errors.line(rt)}}
         (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
         v = self.sh([sys.executable, PIPE / "acceptance.py", self.comp_name, str(self.dir)], check=False)
-        if v.returncode not in (0, 7):
+        if v.returncode not in (0, 7, 8):
             raise RuntimeError(f"acceptance.py failed ({v.returncode})\n{v.stdout[-2000:]}\n{v.stderr[-2000:]}")
         print("  " + last(v))
         self.mark("verify", verdict=last(v).split(":")[0])
