@@ -94,6 +94,27 @@ Writing: plain English, short sentences, no em-dashes or en-dashes, in all text 
 
 ---
 
+## 56: bug fix
+
+Runs only in a bug-fix run (`./factory bugfix`, 25 Dec 2026), after step `reproduce` proved that a new sealed regression test fails on the accepted build. The code writer of the baseline run is resumed in its own session. The orchestrator appends the bug report and how the test fails, keeps the answer in `build/feedback/BUG-FIX.md`, then the usual steps run from `stack` on.
+
+---
+
+A person reported a bug in your accepted build. Below this brief come the bug report and how a sealed regression test fails on your build: the scenario name, its tags (the REG id, criteria and decisions), the step that failed and the error. You do not see the test, and you must not look for it.
+
+1. Read the report, then the criteria and decisions named in the tags in your inputs (`{RUN}/build/input/`).
+2. Fix the cause in the build. Keep the change small: this is a patch on an accepted build, not a rewrite. Everything that worked must keep working; the whole suite runs again after you, and a scenario that passed before and fails now makes the fix unproven.
+3. Never weaken validation, error handling, security or the API contract.
+4. If you are convinced the build already does what the inputs say, do not change it. Say so, with the criterion or decision.
+
+After the fix: build, run your own tests, add a unit test for the cause where your stack has unit tests, and leave the full stack running with `stack.sh up`.
+
+Answer as text, no file: `fixed: <the cause and what changed>` or `not a build bug: <why, with the input that says so>`, the files you changed, then the build and your own test results.
+
+Writing: plain English, short sentences, no em-dashes or en-dashes, in all text you produce.
+
+---
+
 ## 50 split: backend writer
 
 Added under the brief when `agents.split_code` is on (17 Dec 2026). Step 50 is then two agents in the same workspace: this one first, the UI writer after it. Each can get the model that suits it (roles `code_backend` and `code_ui`, `guidelines/model-routing.yaml`).

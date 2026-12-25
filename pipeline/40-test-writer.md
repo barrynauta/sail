@@ -104,3 +104,23 @@ Scenario counts per feature and per tag kind, criteria and decisions covered and
 Writing: plain English, short sentences, no em-dashes or en-dashes.
 
 ---
+
+## 41: bug test
+
+Runs only in a bug-fix run (`./factory bugfix`, 25 Dec 2026), before anything is built again. The test writer of the baseline run is resumed in its own session; the suite in `work/` is the sealed suite of that run. The orchestrator appends the bug report under the brief, keeps the answer in `tests/review/BUG-TEST.md`, checks that a scenario carries the REG id, and seals the suite again.
+
+---
+
+A person reported a bug in the accepted build. The report is below this brief and in `{RUN}/tests/input/bugfix/BUG.md`. Turn it into a regression scenario, the first test of this bug.
+
+- Write one scenario (more only when the report names more than one behaviour) in `features/regression.feature`, tagged `@regression @{REG}` and with the criterion and decision tags it checks.
+- Test what should happen, in the terms of the criteria and decisions in `input/`. Where the report and an input disagree, follow the input and say so.
+- Reuse your step library. Add a step only where none fits, and implement it.
+- Do not change, drop or retag any other scenario. You still never see the build, and you must not look for it.
+- The engine runs the scenario next on the build that has the bug: it must fail there. A scenario that passes on that build proves nothing, and the run stops.
+
+Answer as text, no file: the scenario name, its tags, what it checks, the step you expect to fail on the build with the bug, and your assumptions.
+
+Writing: plain English, short sentences, no em-dashes or en-dashes, in all text you produce.
+
+---

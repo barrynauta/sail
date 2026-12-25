@@ -57,12 +57,14 @@ retro-docs:
 
 bug-fix:
   title: Bug fix on existing code, test first
-  status: planned
+  status: elsewhere
   purpose: >
     Turn a bug report into a sealed test that fails on the current code, prove it fails, let the
     code writer patch the code without seeing the test, and judge the patch: the new test passes, no
     earlier test fails, the scans stay clean. At most two patch rounds, then a person decides. Output:
-    a patch file with the evidence, never a merge request.
+    a patch file with the evidence, never a merge request. Own commands (25 Dec 2026): ./factory bugfix
+    <component> <baseline-run> <new-run> --bug <file or text>, then ./factory run <component> <new-run>
+    --from bug_test (pipeline/bugfix.py).
 
 modernisation:
   title: Modernisation assessment of existing code
