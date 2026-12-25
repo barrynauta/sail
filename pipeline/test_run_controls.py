@@ -142,3 +142,25 @@ def test_agents_get_no_instruction_files_or_memories(tmp_path, monkeypatch):
     monkeypatch.setattr(run.Run, "rl", type("L", (), {"event": lambda *a, **k: None})())
     r.agent("write", "write_code", "x", [tmp_path])
     assert seen["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] == "1" and seen["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] == "1"
+
+
+def test_a_reviewed_configuration_file_passes_only_unchanged(engine, tmp_path):
+    import hashlib
+    r = bare_run(tmp_path)
+    f = r.dir / "build/work/Sources/App/plugin/.mcp.json"
+    f.parent.mkdir(parents=True)
+    f.write_text("{}", encoding="utf-8")
+    row = {"path": "build/work/Sources/App/plugin/.mcp.json", "sha256": hashlib.sha256(b"{}").hexdigest(), "why": "the product"}
+    r.seal_engine()
+    r.prof = {"security": {"reviewed_agent_config": [{**row, "why": ""}]}}
+    with pytest.raises(RuntimeError):   # no reason given
+        r.check_engine("test")
+    r.prof = {"security": {"reviewed_agent_config": [row]}}
+    r.check_engine("test")
+    (r.dir / "build/work/.mcp.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(RuntimeError):   # same content, another place
+        r.check_engine("test")
+    (r.dir / "build/work/.mcp.json").unlink()
+    f.write_text('{"a": 1}', encoding="utf-8")
+    with pytest.raises(RuntimeError):   # changed
+        r.check_engine("test")

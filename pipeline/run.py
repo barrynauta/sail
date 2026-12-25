@@ -848,7 +848,16 @@ class Run:
             found += [here / f for f in filenames if f in AGENT_CONFIG_FILES]
             if here.name == ".claude":
                 found += [here / x for x in sorted(set(dirnames) | set(filenames)) if x in AGENT_CONFIG_IN_DOT_CLAUDE]
-        return found
+        return [p for p in found if not self.config_reviewed(p)]
+
+    def config_reviewed(self, p):
+        """A file a person looked at and listed in build.yaml security.reviewed_agent_config (path in the run folder,
+        sha256, why): a product or a library may need such a file. Only a regular file at that path with exactly that
+        content passes. build.yaml is read once, at the start of the process, so no agent can add a line for itself."""
+        rows = ((getattr(self, "prof", None) or {}).get("security") or {}).get("reviewed_agent_config") or []
+        rel = p.relative_to(self.dir).as_posix()
+        want = {str(x.get("sha256")) for x in rows if isinstance(x, dict) and x.get("path") == rel and x.get("why")}
+        return bool(want) and p.is_file() and not p.is_symlink() and hashlib.sha256(p.read_bytes()).hexdigest() in want
 
     def check_engine(self, when):
         """Stop when a sealed engine file changed, or an agent left configuration for the next agent."""
@@ -867,7 +876,9 @@ class Run:
                 f"engine seal broken {when}:\n  " + "\n  ".join(lines[:40]) + ("\n  ..." if len(lines) > 40 else "")
                 + "\nNo agent may change a brief, skill, rule or script, or leave configuration for the next agent. "
                   "Treat the run as untrusted. If a person made the change, look at it, remove agent configuration from "
-                  "the run folder, and resume with --from the failed step (the seal is taken again at start).")
+                  "the run folder, and resume with --from the failed step (the seal is taken again at start). "
+                  "A file that the product or a library needs: list its path, sha256 and why in build.yaml "
+                  "security.reviewed_agent_config.")
 
     def pause_points(self, cli=None):
         """Steps after which the run stops for an expert: --pause-after, else build.yaml run.pause_after, else
