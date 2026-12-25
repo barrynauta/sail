@@ -175,6 +175,11 @@ PAUSE_READ = {
 # No instruction files or memories reach an agent (22 Dec 2026). The CLI walks up from the working folder, so a run
 # folder in the user's home picked up ~/.claude/CLAUDE.md, ~/CLAUDE.md, ~/src/CLAUDE.md and the user's saved memories
 # as project files; --setting-sources does not filter those. An agent gets its brief and nothing else.
+# Headless Claude Code ends background subagents 10 minutes after the last turn, drops their work and still exits with
+# 0 (code.claude.com/docs/en/headless, "Background tasks at exit"). Werf run 3 lost its UI steps that way. The agents'
+# env can set another limit.
+BG_WAIT = {"CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": str(4 * 3600 * 1000)}
+BG_CUT = "Background tasks still running"   # what the CLI then says on stderr
 NO_INSTRUCTIONS = {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 HEADLESS = ("You run headless as one step of an automated pipeline. Nobody can answer questions: decide, "
             "note your assumptions where the brief asks for them, and finish the task. ")
@@ -357,7 +362,7 @@ class Run:
         cli_model = model.split("/", 1)[1] if model.startswith(("ollama/", "ollama-cloud/")) else model
         # agents.env for the run; agents.runtimes.<provider>.env for a provider that differs from the run's.
         rt_env = (((self.ag.get("runtimes") or {}).get(prov) or {}).get("env") or {}) if prov != self.ag.get("provider") else {}
-        env = {**self.base_env(agent=True), **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
+        env = {**self.base_env(agent=True), **BG_WAIT, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
                **{k: str(v) for k, v in rt_env.items()}, **self.safe_chain_env(label), **NO_INSTRUCTIONS}  # last: no project setting switches it off
         # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
         settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
@@ -401,6 +406,8 @@ class Run:
                "seconds": round(time.time() - t0), "session_id": out.get("session_id"), "is_error": out.get("is_error")}
         self.rl.event("agent", label=label, transcript=str((self.logs / f"{label}.md").relative_to(self.dir)), rc=r.returncode,
                       **{k: v for k, v in rec.items()})
+        if BG_CUT in (r.stderr or ""):
+            raise RuntimeError(f"agent {label} ended while its helpers were still at work, their work is lost:\n{r.stderr[-1500:]}")
         if out.get("is_error") or r.returncode != 0:
             raise RuntimeError(f"agent {label} ended with an error: {text[-1500:]}")
         self.check_engine(f"after agent {label}")

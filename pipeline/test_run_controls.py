@@ -164,3 +164,26 @@ def test_a_reviewed_configuration_file_passes_only_unchanged(engine, tmp_path):
     f.write_text('{"a": 1}', encoding="utf-8")
     with pytest.raises(RuntimeError):   # changed
         r.check_engine("test")
+
+
+def test_a_helper_cut_off_by_the_cli_stops_the_step(tmp_path, monkeypatch):
+    """25 Dec 2026: the CLI dropped a background helper after 10 minutes and still ended with 0."""
+    seen, err = {}, [""]
+
+    def fake_run(cmd, **kw):
+        seen.update(kw["env"])
+        return run.subprocess.CompletedProcess(cmd, 0, json.dumps({"result": "ok", "session_id": "s"}), err[0])
+    r = object.__new__(run.Run)
+    r.ag, r.prof, r.dry = {}, {"security": {"safe_chain": False}}, False
+    r.dir, r.runs_root, r.logs = tmp_path, tmp_path, tmp_path / "logs"
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    monkeypatch.setattr(run.Run, "check_engine", lambda self, when: None)
+    monkeypatch.setattr(run.Run, "rl", type("L", (), {"event": lambda *a, **k: None})())
+    r.agent("ui", "ui_60", "x", [tmp_path])
+    assert int(seen["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"]) > 600_000
+    r.ag = {"env": {"CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": 5}}
+    r.agent("ui", "ui_60", "x", [tmp_path])
+    assert seen["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] == "5"
+    err[0] = "Background tasks still running after 600s; stopping."
+    with pytest.raises(RuntimeError, match="helpers were still at work"):
+        r.agent("ui", "ui_60", "x", [tmp_path])
