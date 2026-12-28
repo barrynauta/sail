@@ -1,5 +1,6 @@
 """Tests of clean_env.py and of its use in run.py. Run: python3 -m pytest pipeline/test_clean_env.py"""
 import json
+import os
 import subprocess
 import sys
 
@@ -64,3 +65,34 @@ def test_an_agent_call_does_not_get_them(tmp_path, monkeypatch):
     r.agent("write", "write_code", "p", [tmp_path])
     assert seen["ANTHROPIC_API_KEY"] == "x" and seen["MY_TOKEN"] == "set"
     assert not {"NOTION_TOKEN", "GEMINI_API_KEY", "CLAUDE_CODE_MESSAGING_TOKEN"} & set(seen)
+
+
+def tool(*args, env=None):
+    return subprocess.run([sys.executable, clean_env.__file__, *map(str, args)], capture_output=True, text=True, env=env)
+
+
+def test_a_hand_build_runs_without_them():
+    shell = {**os.environ, "NOTION_TOKEN": "sesame", "JIRA_PAT": "pat"}
+    show = [sys.executable, "-c", "import os, sys; print(sorted(k for k in os.environ if k in ('NOTION_TOKEN', 'JIRA_PAT'))); sys.exit(7)"]
+    r = tool("run", "--keep", "JIRA_PAT", "--", *show, env=shell)
+    assert r.returncode == 7 and r.stdout.strip() == "['JIRA_PAT']"
+    assert "NOTION_TOKEN" in r.stderr and "sesame" not in r.stderr
+    assert tool("run", "--", "no-such-command-here", env=shell).returncode == 1
+    assert tool("run").returncode == 2
+
+
+def test_find_names_saved_credentials_and_deletes_only_those(tmp_path):
+    cache = tmp_path / "run/build/work/.build/plugins/cache"
+    cache.mkdir(parents=True)
+    bad, good, odd = cache / "A-state.json", cache / "B-state.json", cache / "C-state.json"
+    bad.write_text(json.dumps({"commandLine": ["x"], "environment": {"HOME": "/h", "NOTION_TOKEN": "sesame"}}))
+    good.write_text(json.dumps({"environment": {"HOME": "/h", "PWD": "/w", "NOTION_TOKEN": ""}}))
+    odd.write_text("not json")
+    r = tool("find", tmp_path)
+    assert r.returncode == 1 and "A-state.json: NOTION_TOKEN" in r.stdout and "B-state" not in r.stdout
+    assert "C-state.json: cannot be read" in r.stdout and "sesame" not in r.stdout + r.stderr
+    odd.unlink()
+    assert tool("find", tmp_path, "--delete").returncode == 0
+    assert not bad.exists() and good.exists()
+    assert tool("find", tmp_path).returncode == 0
+    assert tool("find", tmp_path / "nowhere").returncode == 2
