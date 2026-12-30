@@ -163,6 +163,30 @@ class App:
             type_text(text)
         return el
 
+    # ---------- pictures of the look (NAT-20) ----------
+    def picture(self, name, el=None, folder="reports/look"):
+        """Saves the app's front window as <folder>/<name>.png, or with el only the part of the screen it fills
+        (a menu bar item). name is <surface>.<state>.<light|dark>, with the ids of step 4: SF1.idle.dark."""
+        path = Path(folder) / f"{name}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if el is None:
+            where = ["-o", "-l", str(self._front_window())]        # -o: without the shadow
+        else:
+            (x, y), (w, h) = frame(el)
+            where = ["-R", f"{x:.0f},{y:.0f},{w:.0f},{h:.0f}"]
+        r = subprocess.run(["/usr/sbin/screencapture", "-x", *where, str(path)], capture_output=True, text=True)
+        if r.returncode or not path.exists():
+            raise AXError(f"no picture {name}: {r.stderr.strip() or 'screencapture wrote no file'}. The program that "
+                          "runs the suite needs the Screen Recording permission (docs/ui-vm.md, step 7)")
+        return path
+
+    def _front_window(self):
+        """The window number of the app's frontmost window; the list of macOS goes from front to back."""
+        for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID) or []:
+            if w.get("kCGWindowOwnerPID") == self.pid and w["kCGWindowBounds"]["Height"] > 60:   # not the status item
+                return w["kCGWindowNumber"]
+        raise AXError("the app shows no window to take a picture of")
+
     # ---------- accessibility check (FOC-R82 style) ----------
     def unlabelled_controls(self):
         """Controls a screen reader cannot name: the native counterpart of the axe check of a web build."""
@@ -184,10 +208,15 @@ def _executable(bundle):
         return plistlib.load(fh)["CFBundleExecutable"]
 
 
-def center(el):
+def frame(el):
     pos, size = attr(el, "AXPosition"), attr(el, "AXSize")
     p, s = AX.AXValueGetValue(pos, AX.kAXValueCGPointType, None)[1], AX.AXValueGetValue(size, AX.kAXValueCGSizeType, None)[1]
-    return p.x + s.width / 2, p.y + s.height / 2
+    return (p.x, p.y), (s.width, s.height)
+
+
+def center(el):
+    (x, y), (w, h) = frame(el)
+    return x + w / 2, y + h / 2
 
 
 def click(el):

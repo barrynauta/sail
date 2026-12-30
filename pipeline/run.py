@@ -682,6 +682,8 @@ class Run:
         before = self.restart_stubs(mode)
         since = runtime_errors.utc_now()
         vm = ui_vm.settings(self.prof) if mode == "ui" else None
+        if mode == "ui" and not self.dry:    # a picture of an earlier try would hide one that is no longer taken
+            shutil.rmtree(self.dir / "tests/work/reports/look", ignore_errors=True)
         if vm and not self.dry:
             # tests.ui_isolation: target vm (pna SAT): the UI suite drives mouse and keyboard, so it runs in a
             # throwaway VM where no person clicks in between (Quadrant run 2: 3 UI failures became 29).
@@ -966,6 +968,9 @@ class Run:
             # found its helpers gone after the copy replaced the extended driver).
             if not (dst / "macax.py").exists():
                 shutil.copy(PIPE / "support/macax.py", dst / "macax.py")
+            elif "def picture(" not in (dst / "macax.py").read_text(encoding="utf-8"):
+                # A driver from before the pictures of the look (NAT-20): the writer takes picture() over from this copy.
+                shutil.copy(PIPE / "support/macax.py", dst / "macax_engine.py")
         text = brief("60-test-writer-ui.md", "## Brief for a fresh agent (macOS app)")
         if ui_vm.settings(self.prof):
             text += "\n\n" + brief("60-test-writer-ui.md", "## Addition: UI suite in a VM").replace(
@@ -1303,6 +1308,14 @@ class Run:
         z = self.sh([sys.executable, PIPE / "check_size.py", self.comp_name, str(self.dir)], check=False)
         if z.returncode not in (0, 6):
             raise RuntimeError(f"check_size.py failed ({z.returncode})\n{z.stdout[-2000:]}\n{z.stderr[-2000:]}")
+        # check_tokens.py exit 9: literal look values in UI code (NAT-19). look.py exit 10: the look differs from the
+        # approved pictures (NAT-20).
+        t = self.sh([sys.executable, PIPE / "check_tokens.py", self.comp_name, str(self.dir)], check=False)
+        if t.returncode not in (0, 9):
+            raise RuntimeError(f"check_tokens.py failed ({t.returncode})\n{t.stdout[-2000:]}\n{t.stderr[-2000:]}")
+        k = self.sh([sys.executable, PIPE / "look.py", self.comp_name, str(self.dir)], check=False)
+        if k.returncode not in (0, 10):
+            raise RuntimeError(f"look.py failed ({k.returncode})\n{k.stdout[-2000:]}\n{k.stderr[-2000:]}")
         if self.dry:
             return
         last = lambda p: (p.stdout.strip().splitlines() or [""])[-1]  # noqa: E731
@@ -1311,6 +1324,8 @@ class Run:
         checks = {"stack": {"ok": s.returncode == 0, "line": last(s)},
                   "coverage": {"ok": c.returncode == 0, "line": last(c)},
                   "size": {"ok": z.returncode == 0, "line": last(z)},
+                  "tokens": {"ok": t.returncode == 0, "line": last(t)},
+                  "look": {"ok": k.returncode == 0, "line": last(k)},
                   "interfaces": {"ok": n_if == 0, "line": interface_line(n_if, getattr(self, "if_scope", None))},
                   "runtime_errors": {"ok": bool(rt) and not rt["summary"]["errors"], "line": runtime_errors.line(rt)}}
         (self.dir / "report/checks.json").write_text(json.dumps(checks, indent=1) + "\n", encoding="utf-8")
