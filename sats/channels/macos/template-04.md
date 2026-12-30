@@ -44,7 +44,7 @@ The look of the app, in `tokens.json` next to this file (STD-14, NAT-19). The co
 | radius.card | corner radius | 8 pt | 8 pt | cards, quadrants |
 | icon.done | icon | checkmark.circle | checkmark.circle | done control |
 
-Reference screenshots (STD-15, NAT-20) are made in step 6, one per surface and state of section 2, in light and dark, after the first build whose look the designer approves.
+Reference screenshots (STD-15, NAT-20) are made in step 6, one per surface and state of section 2, in light and dark, after the first build whose look the designer approves. Their names are `<surface>.<state>.<light|dark>`, so give every state a short name without spaces or dots.
 
 ## 8. UI criteria mapping
 

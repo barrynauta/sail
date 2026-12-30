@@ -74,6 +74,12 @@ def main():
             elif (reg / "REGRESSIONS.md").exists():
                 (inp / "regressions").mkdir()
                 shutil.copy(reg / "REGRESSIONS.md", inp / "regressions" / "REGRESSIONS.md")
+        # The names of the approved pictures of the look (look.py, NAT-20), so a new suite takes the same ones. Only the
+        # names: the test writer does not need the pictures, and the code writer gets neither.
+        look = comp / "look/approvals.json"
+        if part == "tests" and look.exists():
+            (inp / "look-names.txt").write_text("\n".join(sorted(json.loads(look.read_text(encoding="utf-8")))) + "\n",
+                                                encoding="utf-8")
         # The technology stack (outer layer of the specifications, 9 Dec 2026): both writers get it, the code
         # writer to build on it, the test writers to know the UI framework and the repository layout.
         # Per component (build.yaml), since upstream domains differ (participant management Angular and EUI, data Vue);

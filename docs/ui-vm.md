@@ -32,7 +32,7 @@ Needs [tart](https://github.com/openai/tart) on the host (Apple Silicon).
 4. From the host: put the public half of a new key (`ssh-keygen -t ed25519 -f ~/.ssh/<key>`) in the guest's `~/.ssh/authorized_keys`.
 5. Over SSH: passwordless sudo (`/etc/sudoers.d/<user>`), automatic login (`/etc/kcpassword` and `autoLoginUser`), `pmset -a sleep 0 displaysleep 0`, automatic updates off.
 6. A Python for the suite without the Xcode tools: copy `uv` in, `uv python install 3.13`, `uv venv ~/suite-venv`. `/usr/bin/python3` alone asks to install the command line tools.
-7. In the guest, Privacy and Security, System & App Protection Override (macOS 27; Accessibility before): `+`, `sshd-keygen-wrapper` (it shows under Recently Requested after one SSH login), Override System Protections, confirm each item, Allow. Check over SSH: `python -c "import ApplicationServices as A; print(A.AXIsProcessTrusted())"` prints True.
+7. In the guest, Privacy and Security, System & App Protection Override (macOS 27; Accessibility before): `+`, `sshd-keygen-wrapper` (it shows under Recently Requested after one SSH login), Override System Protections, confirm each item, Allow. Check over SSH: `python -c "import ApplicationServices as A; print(A.AXIsProcessTrusted())"` prints True. For pictures of the look (NAT-20) the same program also needs Screen Recording; without it `screencapture` says "could not create image from display" (Kade run 1). Check over SSH: `screencapture -x /tmp/a.png && ls -l /tmp/a.png`.
 8. Reboot once to check automatic login and the permission, then shut down. Never run the image itself for tests: each run uses a clone.
 
 The image holds no personal data, which is why the broad override in step 7 is acceptable.

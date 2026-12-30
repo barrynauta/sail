@@ -57,6 +57,10 @@ Blocking checks it knows:
                  cycle of 10 Dec 2026)
   runtime_errors the services logged errors while the suites or the fuzzing ran, also when the tests passed
                  (report/checks.json, from runtime_errors.py; 22 Dec 2026, observed in the cycle of 10 Dec 2026)
+  tokens         a literal colour, font size, spacing or corner radius in UI code (report/checks.json, from
+                 check_tokens.py, NAT-19; 30 Dec 2026, observed in the cycle of 10 Dec 2026)
+  look           a surface differs from its approved picture, or has none (report/checks.json, from look.py,
+                 NAT-20; 30 Dec 2026, observed in the cycle of 10 Dec 2026)
 
 The Definition of Done (engine rules DOD-01 to DOD-03, 21 Dec 2026): the report also maps the run to every
 item of the project's Definition of Done (project.yaml `dod`, else its SAT's), item by item: met, NOT MET, not
@@ -85,7 +89,8 @@ DEFAULTS = {"cycle": None, "block": ["regressions", "server_errors", "criteria"]
             "cannot_verify": False, "tested_min": 50}
 # A check and the run.py step that measures it, so a step the SAT skips on purpose makes the check not applicable.
 STEP_OF = {"server_errors": "fuzz", "unstable": "rerun"}
-KNOWN = ["regressions", "server_errors", "criteria", "stack", "coverage", "unstable", "security", "interfaces", "runtime_errors"]
+KNOWN = ["regressions", "server_errors", "criteria", "stack", "coverage", "unstable", "security", "interfaces", "runtime_errors", "tokens",
+         "look"]
 
 
 def bar(comp):
@@ -207,7 +212,7 @@ def main():
                                 f"{fuzz.get('findings', 0)} other fuzz findings")
     res["criteria"] = criteria_check(s, b["criteria_min"])
     for k, label in (("stack", "technology stack"), ("coverage", "own line coverage"), ("interfaces", "interfaces"),
-                     ("size", "size"), ("runtime_errors", "runtime errors")):
+                     ("size", "size"), ("runtime_errors", "runtime errors"), ("tokens", "design tokens"), ("look", "look")):
         c = checks.get(k)
         if c is None or "not checked" in c.get("line", ""):
             res[k] = (None, f"{label}: not checked" + (f" ({c['line']})" if c else ""))
