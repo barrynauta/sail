@@ -34,10 +34,32 @@ ai_risk:
   data_level: 1          # what the run feeds to AI: 1 PA, 2 Commission use, 3 SNC, 4 EU classified
   rationale: why these two values
   confirmed_by: the person who checked it
-  account: corporate     # corporate accounts, not personal ones
+  account: corporate     # corporate accounts, not personal ones (Commission work)
 ```
 
-The gate of step 30b ([`pipeline/ai_risk.py`](../pipeline/ai_risk.py), called by [`check_gate.py`](../pipeline/check_gate.py)) and `run.py`, before any step, refuse the run when the governance declaration is missing or a component loosens it, the tier is prohibited, the data level is 4, a high-risk tier or level 3 has no `confirmed_by`, the account is personal, or a model, provider or tool in `build.yaml` is not allowed at the declared level. The allow-list is [`guidelines/ai-risk.yaml`](../guidelines/ai-risk.yaml); a project can override it.
+The gate of step 30b ([`pipeline/ai_risk.py`](../pipeline/ai_risk.py), called by [`check_gate.py`](../pipeline/check_gate.py)) and `run.py`, before any step, refuse the run when the governance declaration is missing or a component loosens it, the tier is prohibited, the data level is 4, a high-risk tier or level 3 has no `confirmed_by`, the account is personal without a recorded exception (Commission work), or a model, provider or tool in `build.yaml` is not allowed at the declared level. The allow-list is [`guidelines/ai-risk.yaml`](../guidelines/ai-risk.yaml); a project can override it.
+
+**Two types of work.** SAIL started with Commission work, but it is not limited to it. A project says once, in the same file, what it is; a project that says nothing is Commission work, so nothing gets looser by accident, and a component cannot change it.
+
+| | `work: commission` (default) | `work: personal` |
+|---|---|---|
+| Account | corporate, or a recorded `account_exception` | your own |
+| What may go to which model | the data levels below | `private_data: false`: any provider of the allow-list; `true`: a local model only, no web tools |
+| Line in the report | © European Union, made with AI | made with AI |
+| EU AI Act tier, `rationale`, allow-list of models | the same | the same |
+| Gates, tests and reviews | the same | the same |
+
+```yaml
+# governance/ai-risk.yaml of a personal project
+ai_risk:
+  work: personal
+  ai_act_tier: minimal
+  private_data: false    # no private data, passwords or keys go to an agent
+  rationale: why
+  confirmed_by: the person who checked it
+```
+
+Commission material is never personal work: a `data_level` above 1 with `work: personal` is refused.
 
 | Data level | Examples | Providers allowed |
 |---|---|---|

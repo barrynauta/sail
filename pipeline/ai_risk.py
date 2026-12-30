@@ -17,6 +17,12 @@ life cycle: set by the people who own governance, not per component):
     account_exception:            # only with account personal: accepted_by, date, scope (until optional);
                                   # the run then passes with a warning that names the exception
 
+Type of work: `work: commission` (the default when nothing is said) follows the rules above. `work: personal`
+is for a project of your own, outside Commission work: any account, no data level, and one simple rule instead,
+`private_data: false` or `true` (private data, passwords, keys). With true only a local model may be used.
+Material of the Commission is never personal work: a data_level above 1 is then an error. The rest of the engine,
+its gates and its tests, is the same for both. work_types in guidelines/ai-risk.yaml holds the differences.
+
 Every component inherits it. A component may only make it stricter (build.yaml ai_risk with a higher
 data_level or a stricter tier, for example a run fed with Jira content), never looser; a looser value
 is an error. project.yaml ai_risk is read as the governance value when governance/ai-risk.yaml is absent.
@@ -67,6 +73,15 @@ def declared(prof, errors=None):
     own = (prof or {}).get("ai_risk") or {}
     out = {**gov}
     for k, v in own.items():
+        if k == "work" and work_type(own) != work_type(gov):
+            if errors is not None and gov:
+                errors.append(f"component work {v} differs from governance {work_type(gov)}: only the governance layer sets it")
+            if gov:
+                continue
+        if k == "private_data" and gov.get("private_data") is True and v is not True:
+            if errors is not None:
+                errors.append("component private_data is looser than governance true")
+            continue
         if k == "data_level" and gov.get("data_level") is not None:
             try:
                 if int(v) < int(gov["data_level"]):
@@ -82,6 +97,11 @@ def declared(prof, errors=None):
                 continue
         out[k] = v
     return out
+
+
+def work_type(ai):
+    """commission unless the governance layer says otherwise, so silence never loosens a rule."""
+    return str((ai or {}).get("work") or "commission").strip().lower()
 
 
 def agent_settings(prof):
@@ -117,6 +137,10 @@ def check(prof, policy=None, env=os.environ):
     if not ai:
         return False, ["no ai_risk in the governance layer (governance/ai-risk.yaml: ai_act_tier, data_level, rationale, confirmed_by)"], [], {}
     tiers, levels, provs = pol["ai_act_tiers"], pol["data_levels"], pol["providers"]
+    work = work_type(ai)
+    if work not in pol["work_types"]:
+        errors.append(f"work '{work}' is not one of {', '.join(pol['work_types'])}")
+    personal = work == "personal"
     tier = str(ai.get("ai_act_tier", "")).strip()
     if tier not in tiers:
         errors.append(f"ai_act_tier '{tier}' is not one of {', '.join(tiers)}")
@@ -126,7 +150,16 @@ def check(prof, policy=None, env=os.environ):
         level = int(ai.get("data_level"))
     except (TypeError, ValueError):
         level = None
-    if level not in levels:
+    if personal:
+        if ai.get("data_level") is not None and level != 1:
+            errors.append(f"data_level '{ai.get('data_level')}' with work personal: material above level 1 is Commission work")
+        private = ai.get("private_data")
+        if not isinstance(private, bool):
+            errors.append("work personal needs private_data: false or true (private data, passwords, keys)")
+        # One level of its own, read by the provider check below.
+        level = "private" if private is not False else "shareable"
+        levels = pol["work_types"]["personal"]["levels"]
+    elif level not in levels:
         errors.append(f"data_level '{ai.get('data_level')}' is not one of {', '.join(map(str, levels))}")
     if not str(ai.get("rationale") or "").strip():
         errors.append("ai_risk has no rationale")
@@ -140,7 +173,9 @@ def check(prof, policy=None, env=os.environ):
         warnings.append("confirmed_by is empty: nobody has checked the classification yet")
     acct = str(ai.get("account") or "").strip().lower()
     exc = ai.get("account_exception") or {}
-    if acct == "personal":
+    if personal:
+        pass                     # your own project: your own account is the normal case
+    elif acct == "personal":
         # A personal account passes only with a recorded exception: who accepted it, when, and for what
         # (for example research only, nothing goes to production, until a corporate environment exists).
         missing = [k for k in ("accepted_by", "date", "scope") if not str(exc.get(k) or "").strip()]
@@ -180,7 +215,7 @@ def check(prof, policy=None, env=os.environ):
         elif level in levels and cls not in allowed:
             errors.append(f"provider {prov} ({cls}) is not allowed at data level {level}"
                           f" ({levels[level]['name']}); allowed: {', '.join(sorted(allowed)) or 'none'}")
-        elif level in levels and int((provs.get(prov) or {}).get("max_level", 4)) < level:
+        elif not personal and level in levels and int((provs.get(prov) or {}).get("max_level", 4)) < level:
             errors.append(f"provider {prov} is cleared up to data level {provs[prov]['max_level']}, not {level}"
                           f" ({levels[level]['name']})")
     if level == 4:
@@ -189,7 +224,7 @@ def check(prof, policy=None, env=os.environ):
     bad_tools = sorted(tools & set(lv.get("forbid_tools") or []))
     if bad_tools:
         errors.append(f"agents.allowed_tools has {', '.join(bad_tools)}, not allowed at data level {level}")
-    summary = {"ai_act_tier": tier, "data_level": level, "data_level_name": lv.get("name", "?"),
+    summary = {"work": work, "ai_act_tier": tier, "data_level": level, "data_level_name": lv.get("name", "?"),
                "providers": {p: (provs.get(p) or {}).get("class", "?") for p in used},
                "models": [k for ks in used.values() for k in ks], "confirmed_by": who, "account": acct, "account_exception": exc or None,
                "rationale": str(ai.get("rationale") or "").strip(), "status": pol.get("status", NOTE)}
@@ -198,9 +233,11 @@ def check(prof, policy=None, env=os.environ):
 
 def markdown(passed, errors, warnings, s):
     md = ["## AI risk (step 30b)", "",
-          f"**{'PASSED' if passed else 'NOT PASSED'}.** Classification and allow-list are {NOTE} (guidelines/ai-risk.yaml).", ""]
+          f"**{'PASSED' if passed else 'NOT PASSED'}.** Classification and allow-list are in guidelines/ai-risk.yaml"
+          + ("." if (s or {}).get("work") == "personal" else f": {NOTE}."), ""]
     if s:
         md += ["| Item | Value |", "|---|---|",
+               f"| Type of work | {s['work']} |",
                f"| EU AI Act tier of the system | {s['ai_act_tier']} |",
                f"| Data level fed to AI | {s['data_level']} ({s['data_level_name']}) |",
                f"| Providers | {', '.join(f'{p} ({c})' for p, c in s['providers'].items()) or 'none'} |",
@@ -215,12 +252,13 @@ def markdown(passed, errors, warnings, s):
     return md
 
 
-def acknowledgement(models, year=None, policy=None):
-    """CNECT condition 7: the line every deliverable made with AI carries."""
+def acknowledgement(models, year=None, policy=None, work="commission"):
+    """The line every deliverable made with AI carries: CNECT condition 7, or the plain one of personal work."""
     pol = policy or load_policy()
     names = sorted({m for m in models if m and m != "default"})
     tools = "Claude Code (Anthropic" + (", models " + ", ".join(names) if names else "") + ")"
-    return pol["acknowledgement"].format(year=year or datetime.date.today().year, tools=tools)
+    line = (pol["work_types"].get(work) or {}).get("acknowledgement") or pol["acknowledgement"]
+    return line.format(year=year or datetime.date.today().year, tools=tools)
 
 
 def main():
