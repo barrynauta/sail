@@ -1358,19 +1358,22 @@ class Run:
             self.mark("report", report_70b=rec)
 
     def ai_use_section(self):
-        """Added by the engine, not by 70b: the AI risk classification of this run and the CNECT acknowledgement line."""
+        """Added by the engine, not by 70b: the AI risk classification of this run and the acknowledgement line of its type of work."""
         ok, errors, warnings, s = ai_risk.check(self.prof)
         models = sorted({v.get("model") for st in (self.state().get("steps") or {}).values()
                          for v in st.values() if isinstance(v, dict) and v.get("model")})
         lines = ["## AI use", "",
-                 f"Added by the engine (pipeline/run.py), not by an agent. Classification {ai_risk.NOTE}.", "",
+                 f"Added by the engine (pipeline/run.py), not by an agent."
+                 + ("" if s.get("work") == "personal" else f" Classification {ai_risk.NOTE}."), "",
+                 f"- Type of work: {s.get('work', '?')}",
                  f"- EU AI Act tier of the system built: {s.get('ai_act_tier', '?')}",
                  f"- Data level fed to AI: {s.get('data_level', '?')} ({s.get('data_level_name', '?')})",
                  f"- Providers: {', '.join(f'{p} ({c})' for p, c in (s.get('providers') or {}).items()) or 'none'}",
                  f"- Models used by the agent steps: {', '.join(models) or 'default'}",
                  f"- Confirmed by: {s.get('confirmed_by') or 'nobody yet'}",
-                 "- Last human eye: this report and the build are AI output until a person has checked them (CNECT condition 6).",
-                 "", ai_risk.acknowledgement(models), ""]
+                 "- Last human eye: this report and the build are AI output until a person has checked them"
+                 + (" (CNECT condition 6)." if s.get("work") != "personal" else "."),
+                 "", ai_risk.acknowledgement(models, work=s.get("work", "commission")), ""]
         return "\n".join(lines)
 
     def s_export(self):

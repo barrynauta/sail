@@ -89,3 +89,66 @@ def test_component_may_tighten_governance():
 def test_component_may_not_loosen_governance():
     ok, err, _ = _with_governance({**BASE, "data_level": 2}, {"data_level": 1})
     assert not ok and any("looser" in e for e in err)
+
+
+PERSONAL = {"work": "personal", "ai_act_tier": "minimal", "private_data": False, "rationale": "my own app", "confirmed_by": "a person"}
+
+
+def test_personal_work_passes_on_a_personal_account_without_exception():
+    for acct in ({}, {"account": "personal"}):
+        ok, err, warn = run({**PERSONAL, **acct})
+        assert ok, err
+        assert not any("account" in w or "CNECT" in w for w in warn)
+
+
+def test_no_type_of_work_means_commission():
+    ok, err, _ = run({**BASE, "account": "personal"})
+    assert not ok and any("CNECT" in e for e in err)
+
+
+def test_personal_work_must_say_whether_there_is_private_data():
+    ai = {k: v for k, v in PERSONAL.items() if k != "private_data"}
+    ok, err, _ = run(ai)
+    assert not ok and any("private_data" in e for e in err)
+
+
+def test_personal_private_data_only_on_a_local_model():
+    ai = {**PERSONAL, "private_data": True}
+    assert not run(ai)[0]
+    ok, err, _ = run(ai, agents={"provider": "ollama-local"})
+    assert ok, err
+    assert not run(ai, agents={"provider": "ollama-local", "allowed_tools": ["WebSearch"]})[0]
+
+
+def test_commission_material_is_not_personal_work():
+    for level in (2, 3, 4):
+        ok, err, _ = run({**PERSONAL, "data_level": level}, agents={"provider": "ollama-local"})
+        assert not ok and any("Commission work" in e for e in err)
+    assert run({**PERSONAL, "data_level": 1})[0]
+
+
+def test_personal_work_keeps_the_other_checks():
+    assert not run({**PERSONAL, "ai_act_tier": "prohibited"})[0]
+    assert not run({**PERSONAL, "ai_act_tier": "high-risk", "confirmed_by": ""})[0]
+    assert not run({**PERSONAL, "rationale": ""})[0]
+    assert not run(PERSONAL, agents={"model": "some-other-model"})[0]
+
+
+def test_unknown_type_of_work_fails():
+    ok, err, _ = run({**BASE, "work": "hobby"})
+    assert not ok and any("work 'hobby'" in e for e in err)
+
+
+def test_component_cannot_change_the_type_of_work():
+    ok, err, _ = _with_governance({**BASE, "account": "personal"}, {"work": "personal", "private_data": False})
+    assert not ok and any("only the governance layer" in e for e in err) and any("CNECT" in e for e in err)
+
+
+def test_component_may_not_loosen_private_data():
+    ok, err, _ = _with_governance({**PERSONAL, "private_data": True}, {"private_data": False}, agents={"provider": "ollama-local"})
+    assert not ok and any("looser" in e for e in err)
+
+
+def test_personal_acknowledgement_does_not_name_the_european_union():
+    line = ai_risk.acknowledgement(["sonnet"], year=2026, work="personal")
+    assert line == "Some content was created using Claude Code (Anthropic, models sonnet)."

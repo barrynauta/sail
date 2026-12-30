@@ -50,6 +50,24 @@ data_levels:
     examples: RESTREINT UE and higher
     providers: []          # no AI service may process it: the gate refuses the run
 
+# The type of work, set once per project (governance/ai-risk.yaml `work`). A project that says nothing is
+# commission. personal: a project of your own, outside Commission work. It has no account rule and no
+# Commission data level, but one question, private_data, which picks one of the two levels below.
+work_types:
+  commission:
+    meaning: work for the Commission or with its material; the data levels, the account rule and the acknowledgement of this file apply
+  personal:
+    meaning: a project of your own with your own material
+    acknowledgement: "Some content was created using {tools}."
+    levels:
+      shareable:
+        name: no private data, passwords or keys
+        providers: [external-corporate, approved-corporate, ec-internal, local]
+      private:
+        name: private data
+        providers: [local]
+        forbid_tools: [WebFetch, WebSearch]
+
 # Provider classes:
 #   external-corporate  a commercial provider outside the Commission, used with a corporate (not personal) account
 #   approved-corporate  a corporate service cleared for Commission use, hosted in the EU
