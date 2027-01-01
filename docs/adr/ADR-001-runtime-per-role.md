@@ -1,6 +1,6 @@
 # ADR-001: a runtime per role, and an orchestrator without an LLM
 
-Adapted from the Simpl-Open architecture decision template through `skills/spec-lifecycle/templates/ADR.md`. Proposed, not approved: see section 8. This is the first decision record of the engine itself, so `docs/adr/` is a proposal too. The facts are in the annex, [ADR-001-annex-dependencies.md](./ADR-001-annex-dependencies.md).
+Adapted from the Simpl-Open architecture decision template through `skills/spec-lifecycle/templates/ADR.md`. Approved by the owner on 1 January 2027, in the working session with the AI. This is the first decision record of the engine itself. The facts are in the annex, [ADR-001-annex-dependencies.md](./ADR-001-annex-dependencies.md).
 
 ## 1. Context and scope
 
@@ -12,7 +12,7 @@ Adapted from the Simpl-Open architecture decision template through `skills/spec-
 | Title | A runtime per role, and an orchestrator without an LLM |
 | Author(s) | AI, as the architect's drafting hand |
 | Date | 2027-01-01 |
-| Status | Proposed |
+| Status | Approved by the owner, 2027-01-01; the table of section 8 is still to be filled in by hand |
 | Baseline entries affected | none in a STANDARDS.md; in the engine: `guidelines/model-routing.yaml`, `guidelines/ai-risk.yaml`, `pipeline/run.py`, `skills/spec-lifecycle/SKILL.md` |
 | Scope | the whole engine |
 | Related process steps and requirements | steps 1 to 4 (specification), 10 to 80 (factory) |
@@ -97,7 +97,7 @@ For the orchestrator: most of B1 exists. The nine scripts of `spec-lifecycle` (c
 
 ### 6.1 Decision
 
-Proposed: **A2 for the agents and B1 for the orchestrator.** From B2 only one thing stays: a short wrapper per command line, for the parts where a person talks (dictation, the walkthrough, explaining a question). A wrapper calls `lifecycle.py` and never leads.
+**A2 for the agents and B1 for the orchestrator.** From B2 only one thing stays: a short wrapper per command line, for the parts where a person talks (dictation, the walkthrough, explaining a question). A wrapper calls `lifecycle.py` and never leads.
 
 ### 6.2 The runtime interface
 
@@ -150,7 +150,7 @@ Rules for every adapter:
 | Sealed folders | the same sandbox | `"<path>" = "read"` in the profile | as above |
 | No personal instructions | today's switches | an own `CODEX_HOME` without `AGENTS.md`, `project_doc_max_bytes=0`, `skills.include_instructions=false`, plugins, apps, hooks, memories and subagents off. `--ignore-user-config` alone is not enough | an own home folder; to be worked out |
 | Output | one JSON object | JSON lines | one JSON object |
-| Model that ran | to be checked in the JSON | not stated. A mismatch gives an `error` item; the absence of one is no proof | in the export; to be checked |
+| Model that ran | `modelUsage` in the JSON, one entry per model (seen in a real call, 1 January 2027) | not stated. A mismatch gives an `error` item; the absence of one is no proof | in the export; to be checked |
 | Usage and cost | both; cost is an estimate | usage yes, cost no | both; cost can be 0 when no price is set |
 | Minimum version | the one of the conformance test | 0.180.0. Older versions let a denied file be read after its folder was renamed | to be set |
 
@@ -232,7 +232,7 @@ The test shows what an agent did when told to try. It is no proof that no way ex
 
 A project that does not say `work: personal` counts as Commission work, so it cannot use Codex. That stays so.
 
-**What the owner has to weigh**
+**What the owner weighed.** The owner accepted the risk of the terms on 1 January 2027, for personal work only.
 
 - **Terms.** OpenAI's terms of use for Europe forbid "Automatically or programmatically extracting data or Output". Its Codex documentation does describe `codex exec` with a saved ChatGPT login, but also says: "The right way to authenticate automation is with an API key." No official text was found that settles this.
 - **Training.** With a personal plan, content may be used for training unless the owner switches that off in the data controls. It has to be off before the first run.
