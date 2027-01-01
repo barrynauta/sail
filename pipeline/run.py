@@ -75,12 +75,18 @@ per key, and its models per step):
     allowed_tools: [Bash, Read, Edit, Write, Glob, Grep]
     max_budget_usd: 0                 # per agent call; 0 = no limit
     deny_paths: []                    # extra paths no agent may read, for example upstream source code
+    sandbox: true                     # reviewers and the report writer: their shell reaches their own folders
+                                      # only, without network; false: as before, only the file tools are limited
+    read_paths: []                    # programs under your home folder that a reviewer's shell needs (a Python, say)
+    timeout_hours: 8                  # per agent call; then it is stopped with everything it started
     mcp_servers: {}                   # MCP servers an agent may use (an mcpServers map); default none: the
                                       # user's own servers and connectors are never loaded (--strict-mcp-config)
 
 Isolation: each agent gets deny rules for the other workspace, the other runs, the project folder and
-the deny_paths. The rules cover the file tools; a shell command could still read a denied path, so the
-briefs' isolation rules stay the main line, and the deny rules are a second one.
+the deny_paths. For the writers these rules cover the file tools only; a shell command could still read a
+denied path, so the briefs' isolation rules stay the main line, and the deny rules are a second one. The
+suite review, the design review and the report change nothing, so their shell runs in a sandbox that reaches
+their own folders only (1 Jan 2027). What a runtime really stops: ./factory conformance (conformance.py).
 
 Suite seal (11 Dec 2026): the code writer could change the tests through its shell, and agents do edit the
 tests that judge them (ImpossibleBench, METR, EvilGenie). So the engine takes a SHA-256 of every file of
@@ -138,6 +144,7 @@ import runlog  # noqa: E402
 import outbound_check  # noqa: E402
 import runtime_errors  # noqa: E402
 import runtimes  # noqa: E402
+import conformance  # noqa: E402
 import ui_vm  # noqa: E402
 import clean_env  # noqa: E402
 import stub_lint  # noqa: E402
@@ -176,6 +183,19 @@ PAUSE_READ = {
 }
 HEADLESS = ("You run headless as one step of an automated pipeline. Nobody can answer questions: decide, "
             "note your assumptions where the brief asks for them, and finish the task. ")
+
+
+def python_homes(folders):
+    """The Python installations that the virtual environments of these folders (work/.venv*) were made from: a reviewer's
+    dry run needs them, and they often stand under the home folder. An agent can write pyvenv.cfg, so only a folder that
+    is a Python installation counts; what an agent may not read stays closed inside it too."""
+    out = []
+    for cfg in (c for f in folders for c in sorted(Path(f).glob("work/.venv*/pyvenv.cfg"))):
+        m = re.search(r"(?m)^home\s*=\s*(.+)$", cfg.read_text(encoding="utf-8", errors="replace"))
+        base = Path(m.group(1).strip()).resolve() if m else None
+        if base and base.name == "bin" and any(base.glob("python3*")) and any(base.parent.glob("lib/python3*")):
+            out.append(base.parent)
+    return out
 
 
 def now():
@@ -304,7 +324,7 @@ class Run:
 
     def deny_paths(self, own, project_ok=False):
         """What an agent may not read or change: everything of the run except its own part, other runs, project."""
-        paths = [p for p in (self.dir / "tests", self.dir / "build", self.dir / "report") if p not in own]
+        paths = [p for p in (self.dir / "tests", self.dir / "build", self.dir / "report", self.logs) if p not in own]
         if self.runs_root.exists():
             paths += [p for p in self.runs_root.iterdir() if p.is_dir() and p != self.dir and not p.name.startswith("_")]
         paths += ([] if project_ok else [ROOT]) + [Path(x).expanduser() for x in self.ag.get("deny_paths", [])]
@@ -332,8 +352,9 @@ class Run:
             log.parent.mkdir(parents=True, exist_ok=True)
         return {"PATH": f"{shims}{os.pathsep}{os.environ.get('PATH', '')}", "SAFE_CHAIN_LOG_FILE": str(log)}
 
-    def agent(self, step, label, prompt, own, resume=None, model_key=None, project_ok=False):
-        """One headless agent call. own: the folders it may use. Returns (text, record)."""
+    def agent(self, step, label, prompt, own, resume=None, model_key=None, project_ok=False, reads_only=False):
+        """One headless agent call. own: the folders it may use. reads_only: a reviewer or the report writer; it may
+        change nothing, and its shell runs in a sandbox that reaches own only. Returns (text, record)."""
         # The model comes from the routing (guidelines/model-routing.yaml): label, role, tier, run default.
         role, model, source = routing.resolve(label, self.ag, routing.load_rules(), model_key)
         # A local model is named ollama/<name> for the AI risk allow-list; the CLI gets <name>. agents.env
@@ -350,8 +371,13 @@ class Run:
         rt_env = (((self.ag.get("runtimes") or {}).get(prov) or {}).get("env") or {}) if prov != self.ag.get("provider") else {}
         # How a command line is told all this: pipeline/runtimes/ (1 Jan 2027).
         runtime = runtimes.DEFAULT
+        # agents.sandbox: false runs them as before 1 Jan 2027, for a machine where the sandbox does not work.
+        strict = reads_only and self.ag.get("sandbox") is not False
         job = runtimes.Job(
-            prompt=HEADLESS + prompt, write=list(own), model=cli_model, deny=self.deny_paths(own, project_ok),
+            prompt=HEADLESS + prompt, write=[] if strict else list(own), strict=strict,
+            read=[*own, *([ROOT] if project_ok else [])] if strict else [],
+            programs=[sys.base_prefix, *python_homes(own), *self.ag.get("read_paths", [])] if strict else [], timeout=float(self.ag.get("timeout_hours") or 8) * 3600,
+            model=cli_model, deny=self.deny_paths(own, project_ok),
             sealed=[ENGINE],  # engine seal: no agent changes the briefs, skills, rules or scripts (it may read them)
             base_env=self.base_env(agent=True),
             env={**{k: str(v) for k, v in (self.ag.get("env") or {}).items()}, **{k: str(v) for k, v in rt_env.items()},
@@ -375,6 +401,7 @@ class Run:
                "seconds": round(time.time() - t0), "session_id": res.session, "is_error": res.is_error,
                # The same for every runtime: what ran, not only what was asked for.
                "runtime": runtime, "model_seen": res.model_seen, "tokens": res.usage,
+               "sandbox": strict, "conformance": conformance.status(runtime, "reader" if strict else "writer", self.ag.get("command", "claude")),
                "cost_basis": ("unknown" if prov == "ollama-cloud" else "local") if local
                else "unknown" if res.cost_usd is None else "estimate at API prices"}
         self.rl.event("agent", label=label, transcript=str((self.logs / f"{label}.md").relative_to(self.dir)), rc=res.returncode,
@@ -382,7 +409,8 @@ class Run:
         if res.error == "incomplete":
             raise RuntimeError(f"agent {label} ended while its helpers were still at work, their work is lost:\n{res.detail}")
         if res.error:
-            raise RuntimeError(f"agent {label} ended with an error: {res.detail}")
+            kind = "" if res.error == "failed" else f" ({res.error})"
+            raise RuntimeError(f"agent {label} ended with an error{kind}: {res.detail}")
         self.check_engine(f"after agent {label}")
         return text, rec
 
@@ -611,14 +639,15 @@ class Run:
         if not self.dry:
             rev_dir.mkdir(parents=True, exist_ok=True)
             self.keep_suite()
-        text, rec = self.agent("review", "review_45a", self.fill(brief("45-suite-review.md", "## 45a: brief")), [self.dir / "tests"])
+        text, rec = self.agent("review", "review_45a", self.fill(brief("45-suite-review.md", "## 45a: brief")), [self.dir / "tests"],
+                               reads_only=True)
         # Onboarding run 5 (10 Dec 2026): the reviewer split the work over sub-agents and answered with a closing
         # note only ("the full review is in my previous message"); 47 findings, 4 blockers, reached nobody.
         # The orchestrator keeps only the final answer, so ask once more in the same session, then stop.
         if not self.dry and not self.has_review(text):
             print("  the review answer holds no findings table: asking the reviewer for the full review", flush=True)
             text, rec2 = self.agent("review", "review_45a_again", REVIEW_AGAIN, [self.dir / "tests"],
-                                    resume=rec.get("session_id"), model_key="review_45a")
+                                    resume=rec.get("session_id"), model_key="review_45a", reads_only=True)
             rec = {**rec2, "cost_usd": (rec.get("cost_usd") or 0) + (rec2.get("cost_usd") or 0), "asked_twice": True}
             if not self.has_review(text):
                 self.mark("review", review_45a=rec)
@@ -1334,7 +1363,7 @@ class Run:
             self.mark("verify", bugfix=res["verdict"])
 
     def s_design(self):
-        text, rec = self.agent("design", "design_70c", self.fill(brief("70-verify.md", "## 70c: brief")), [self.dir / "build"])
+        text, rec = self.agent("design", "design_70c", self.fill(brief("70-verify.md", "## 70c: brief")), [self.dir / "build"], reads_only=True)
         if not self.dry:
             (self.dir / "report/design-review.md").write_text(self.before_summary(text, "# Design review"), encoding="utf-8")
             self.mark("design", design_70c=rec)
@@ -1347,14 +1376,21 @@ class Run:
 
     def s_report(self):
         own = [self.dir / "report", self.dir / "tests", self.dir / "build"]
-        # 70b may read the project folder: it compares with earlier runs kept there.
-        text, rec = self.agent("report", "report_70b", self.fill(brief("70-verify.md", "## 70b: brief")), own, project_ok=True)
-        if not self.dry and not self.looks_like_report(text) and rec.get("session_id"):
-            print("  the 70b answer is not a report: asking once more in the same session")
-            text, rec2 = self.agent("report", "report_70b", "Your last answer was not the report. Answer now with the complete report itself, "
-                                    "from its title line to the end, in the format of the brief. Write no file.", own,
-                                    resume=rec["session_id"], project_ok=True)
-            rec = {**rec2, "cost_usd": (rec.get("cost_usd") or 0) + (rec2.get("cost_usd") or 0), "retried": True}
+        # A copy of RUN.json where 70b can read it: its sandbox reaches report/, tests/ and build/, not the run folder.
+        copy = self.dir / "report/RUN.json"
+        if not self.dry:
+            shutil.copy(self.dir / "RUN.json", copy)
+        try:
+            # 70b may read the project folder: it compares with earlier runs kept there.
+            text, rec = self.agent("report", "report_70b", self.fill(brief("70-verify.md", "## 70b: brief")), own, project_ok=True, reads_only=True)
+            if not self.dry and not self.looks_like_report(text) and rec.get("session_id"):
+                print("  the 70b answer is not a report: asking once more in the same session")
+                text, rec2 = self.agent("report", "report_70b", "Your last answer was not the report. Answer now with the complete report itself, "
+                                        "from its title line to the end, in the format of the brief. Write no file.", own,
+                                        resume=rec["session_id"], project_ok=True, reads_only=True)
+                rec = {**rec2, "cost_usd": (rec.get("cost_usd") or 0) + (rec2.get("cost_usd") or 0), "retried": True}
+        finally:
+            copy.unlink(missing_ok=True)
         if not self.dry and not self.looks_like_report(text):
             raise RuntimeError("step 70b gave no report (no title line, too few sections or too short); REPORT.md is left as it was")
         if not self.dry:

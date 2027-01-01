@@ -59,7 +59,7 @@ def test_an_agent_call_does_not_get_them(tmp_path, monkeypatch):
     def fake(cmd, **kw):
         seen.update(kw["env"])
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"result": "ok"}), "")
-    monkeypatch.setattr(run.subprocess, "run", fake)
+    monkeypatch.setattr(run.runtimes.claude_code, "call", fake)
     monkeypatch.setattr(run.routing, "resolve", lambda *a: ("role", "sonnet", "test"))
     monkeypatch.setattr(r, "check_engine", lambda *a: None, raising=False)
     r.agent("write", "write_code", "p", [tmp_path])

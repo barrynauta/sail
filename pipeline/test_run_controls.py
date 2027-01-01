@@ -136,7 +136,7 @@ def test_agents_get_no_instruction_files_or_memories(tmp_path, monkeypatch):
     # a project setting cannot switch it off
     r.ag, r.prof, r.dry = {"env": {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "0"}}, {"security": {"safe_chain": False}}, False
     r.dir, r.runs_root, r.logs = tmp_path, tmp_path, tmp_path / "logs"
-    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    monkeypatch.setattr(run.runtimes.claude_code, "call", fake_run)
     monkeypatch.setattr(run.Run, "check_engine", lambda self, when: None)
     monkeypatch.setattr(run.Run, "rl", type("L", (), {"event": lambda *a, **k: None})())
     r.agent("write", "write_code", "x", [tmp_path])
@@ -175,7 +175,7 @@ def test_a_helper_cut_off_by_the_cli_stops_the_step(tmp_path, monkeypatch):
     r = object.__new__(run.Run)
     r.ag, r.prof, r.dry = {}, {"security": {"safe_chain": False}}, False
     r.dir, r.runs_root, r.logs = tmp_path, tmp_path, tmp_path / "logs"
-    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    monkeypatch.setattr(run.runtimes.claude_code, "call", fake_run)
     monkeypatch.setattr(run.Run, "check_engine", lambda self, when: None)
     monkeypatch.setattr(run.Run, "rl", type("L", (), {"event": lambda *a, **k: None})())
     r.agent("ui", "ui_60", "x", [tmp_path])
