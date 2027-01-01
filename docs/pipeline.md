@@ -46,9 +46,26 @@ Each step has a fixed input, a fixed output and, where needed, a gate. Two digit
 | Role | With Claude Code 2.1.358 |
 |---|---|
 | Suite review, design review, report | Passed. Their shell runs in the [sandbox of Claude Code](https://code.claude.com/docs/en/sandboxing): it reaches their own folders and the Python of the suite, writes only temporary files, has no network and sees no key. They have no tool that changes files |
-| Code writer, test writers | **Failed.** The rules stop the file tools, not the shell: it read a forbidden file, changed sealed files and saw a key of the model provider. The seals still find a changed suite or engine afterwards; nothing finds a forbidden file that was read |
+| Code writer, test writers, as they are | **Failed.** The rules stop the file tools, not the shell: it read a forbidden file, changed sealed files and saw a key of the model provider. The seals still find a changed suite or engine afterwards; nothing finds a forbidden file that was read |
+| Code writer, test writers, with `agents.writer_sandbox` | Passed. The same sandbox, opened for what a build needs |
 
-The writers need package installs, Docker or a virtual Mac, so they have no sandbox yet. `agents.sandbox: false` switches it off for the reviewers too, for a machine where it does not work. `agents.read_paths` opens more programs, and `agents.timeout_hours` (8) ends an agent that hangs. Anthropic does not call the sandbox a security boundary.
+**Sandbox for the writers.** A project switches it on, because each kind of build needs something else:
+
+```yaml
+agents:
+  writer_sandbox:
+    kits: [swift, python]              # guidelines/sandbox-kits.yaml
+    env: {KADE_SIGNING_IDENTITY: "-"}  # a throwaway signature; the engine's own stack step signs with the real key
+```
+
+A kit lists the folders, hosts and services one kind of tool needs; `programs`, `caches`, `domains`, `services`, `env` and `outside` add to it. Tried with a macOS app in Swift: an agent made a small change with tests, and the package build, the unit tests and the assembly of the apps passed. Limits:
+
+- **Virtual Macs and Docker do not work inside it.** `outside: ["tart *"]` lets a command run without the sandbox, and such a command can open any folder. Without it the writer cannot look at its app; the UI step of the engine still does, outside the sandbox.
+- **Signing with a key of the keychain does not work**, on purpose.
+- **Safe Chain does not check installs here.** Its programs and its local proxy are closed. Only the hosts of the kit can be reached.
+- The temporary folder of macOS is shared by all programs of the user, so with the kit `swift` two writers could exchange files there.
+
+`agents.sandbox: false` switches every sandbox off, for a machine where it does not work. `agents.read_paths` opens more programs, and `agents.timeout_hours` (8) ends an agent that hangs. Anthropic does not call the sandbox a security boundary.
 
 **Engine seal (18 December 2026).** The suite seal stops a code writer from changing the tests; nothing stopped an agent from changing what directs the next agent. Now `./factory run` takes a SHA-256 of the briefs and scripts (`pipeline/`), the skills (`skills/`), the rules (`guidelines/` of the engine and the project) and `project.yaml` when it starts, keeps it in `RUN.json` as `engine_seal` with the engine commit, and compares after every agent call and before every step. It also stops when an agent leaves configuration for the next one in the run folder (`.claude/` with agents, skills, commands, hooks or settings, `CLAUDE.md`, `.mcp.json`). The agents get Edit and Write deny rules on the engine as a second line. Taken from the AI.Backbone hardening rule "an agent cannot create another agent or change a skill". A person who changes the engine between two invocations needs nothing: the seal is taken again at each start. The agents also run without the user's own skills and slash commands (`--disable-slash-commands`, 18 December 2026), as they already ran without the user's MCP servers: before, a run agent saw every skill and plugin of the person who started it, including ones that hand work to other models. For the same reason they load no user settings and no global CLAUDE.md (`--setting-sources project,local`): a test agent quoted the personal instructions of the person who started it. **Reviewed files (25 December 2026).** A product or a library can need such a file itself: Werf ships a Claude Code plugin with an `.mcp.json`, and the MCP Swift library has a `CLAUDE.md`. After a person looked at it, `build.yaml` `security.reviewed_agent_config` lists it with `path` (in the run folder), `sha256` and `why`; only a regular file at that path with exactly that content passes.
 

@@ -45,8 +45,10 @@ def sandbox(job):
     env = environment(job)
     return {"enabled": True, "failIfUnavailable": True, "allowUnsandboxedCommands": False, "autoAllowBashIfSandboxed": True,
             "filesystem": {"denyRead": real([*job.deny, SHARED_TMP]), "denyWrite": real([*job.deny, *job.sealed, *job.read]),
-                           "allowRead": real(job.programs)},
-            "network": {"allowedDomains": [], "strictAllowlist": True},
+                           "allowRead": real([*job.programs, *job.caches]), "allowWrite": real(job.caches)},
+            "network": {"allowedDomains": list(job.domains), "strictAllowlist": True,
+                        **({"allowMachLookup": list(job.services)} if job.services else {})},
+            "excludedCommands": list(job.outside),
             "credentials": {"envVars": [{"name": k, "mode": "deny"} for k, v in sorted(env.items())
                                         if clean_env.is_credential(k, v)]}}
 

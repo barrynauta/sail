@@ -77,6 +77,7 @@ per key, and its models per step):
     deny_paths: []                    # extra paths no agent may read, for example upstream source code
     sandbox: true                     # reviewers and the report writer: their shell reaches their own folders
                                       # only, without network; false: as before, only the file tools are limited
+    writer_sandbox: {}                # the same for the writers, e.g. {kits: [swift, python]}; default: none
     read_paths: []                    # programs under your home folder that a reviewer's shell needs (a Python, say)
     timeout_hours: 8                  # per agent call; then it is stopped with everything it started
     mcp_servers: {}                   # MCP servers an agent may use (an mcpServers map); default none: the
@@ -86,7 +87,7 @@ Isolation: each agent gets deny rules for the other workspace, the other runs, t
 the deny_paths. For the writers these rules cover the file tools only; a shell command could still read a
 denied path, so the briefs' isolation rules stay the main line, and the deny rules are a second one. The
 suite review, the design review and the report change nothing, so their shell runs in a sandbox that reaches
-their own folders only (1 Jan 2027). What a runtime really stops: ./factory conformance (conformance.py).
+their own folders only (1 Jan 2027). agents.writer_sandbox does the same for the writers. What a runtime really stops: ./factory conformance (conformance.py).
 
 Suite seal (11 Dec 2026): the code writer could change the tests through its shell, and agents do edit the
 tests that judge them (ImpossibleBench, METR, EvilGenie). So the engine takes a SHA-256 of every file of
@@ -122,6 +123,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from pathlib import Path
 
@@ -195,6 +197,34 @@ def python_homes(folders):
         base = Path(m.group(1).strip()).resolve() if m else None
         if base and base.name == "bin" and any(base.glob("python3*")) and any(base.parent.glob("lib/python3*")):
             out.append(base.parent)
+    return out
+
+
+def writer_kit(ag):
+    """What the shell of a writer may reach besides its own folders: agents.writer_sandbox, with the kits of
+    guidelines/sandbox-kits.yaml filled in. None without that setting: the writers then have no sandbox."""
+    want = ag.get("writer_sandbox")
+    if not want:
+        return None
+    kits = yaml.safe_load((ENGINE / "guidelines/sandbox-kits.yaml").read_text(encoding="utf-8"))["kits"]
+    unknown = [k for k in want.get("kits") or [] if k not in kits] + [
+        k for k in want if k not in ("kits", "programs", "caches", "domains", "services", "outside", "env")]
+    if unknown:
+        raise ValueError(f"agents.writer_sandbox: unknown {', '.join(unknown)} (kits: {', '.join(kits)})")
+    out = {"programs": [], "caches": [], "domains": [], "services": [], "outside": [], "env": {}}
+    for part in [*(kits[k] for k in want.get("kits") or []), want]:
+        for k in ("programs", "caches", "domains", "services", "outside"):
+            out[k] += part.get(k) or []
+        out["env"].update({k: str(v) for k, v in (part.get("env") or {}).items()})
+        if part.get("shims"):
+            out["programs"].append(str(PIPE / "shims"))
+            out["shims"] = True
+    temp = tempfile.gettempdir()
+    if any("{MAC_TEMP}" in x for x in out["caches"]):
+        temp = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True).stdout.strip() or temp
+    for k in ("programs", "caches"):
+        paths = [Path(x.replace("{MAC_TEMP}", temp)).expanduser() for x in out[k]]
+        out[k] = [x for x in dict.fromkeys(paths) if x.exists()]
     return out
 
 
@@ -334,6 +364,14 @@ class Run:
             paths.append(heldout)
         return paths
 
+    def kit_env(self, kit, label):
+        """The settings of a kit; its shims come first on the PATH, before those of Safe Chain."""
+        env = dict(kit.get("env") or {})
+        if kit.get("shims"):
+            path = self.safe_chain_env(label).get("PATH") or os.environ.get("PATH", "")
+            env["PATH"] = f"{PIPE / 'shims'}{os.pathsep}{path}"
+        return env
+
     def safe_chain_env(self, label):
         """Aikido Safe Chain (17 Dec 2026): put its shims first on PATH, so every npm, npx, yarn, pnpm and pip install
         an agent runs goes through a local proxy that blocks known malware (checked against the public Aikido Intel
@@ -372,16 +410,22 @@ class Run:
         # How a command line is told all this: pipeline/runtimes/ (1 Jan 2027).
         runtime = runtimes.DEFAULT
         # agents.sandbox: false runs them as before 1 Jan 2027, for a machine where the sandbox does not work.
-        strict = reads_only and self.ag.get("sandbox") is not False
+        kit = None if reads_only else writer_kit(self.ag)
+        strict = (reads_only or bool(kit)) and self.ag.get("sandbox") is not False
+        kit = (kit if strict else None) or {}
+        reads = strict and reads_only
         job = runtimes.Job(
-            prompt=HEADLESS + prompt, write=[] if strict else list(own), strict=strict,
-            read=[*own, *([ROOT] if project_ok else [])] if strict else [],
-            programs=[sys.base_prefix, *python_homes(own), *self.ag.get("read_paths", [])] if strict else [], timeout=float(self.ag.get("timeout_hours") or 8) * 3600,
+            prompt=HEADLESS + prompt, write=[] if reads else list(own), strict=strict,
+            read=[*own, *([ROOT] if project_ok else [])] if reads else [],
+            programs=[sys.base_prefix, *python_homes(own), *self.ag.get("read_paths", []),
+                      *kit.get("programs", [])] if strict else [],
+            caches=kit.get("caches", []), domains=kit.get("domains", []), services=kit.get("services", []),
+            outside=kit.get("outside", []), timeout=float(self.ag.get("timeout_hours") or 8) * 3600,
             model=cli_model, deny=self.deny_paths(own, project_ok),
             sealed=[ENGINE],  # engine seal: no agent changes the briefs, skills, rules or scripts (it may read them)
             base_env=self.base_env(agent=True),
             env={**{k: str(v) for k, v in (self.ag.get("env") or {}).items()}, **{k: str(v) for k, v in rt_env.items()},
-                 **self.safe_chain_env(label)},
+                 **self.safe_chain_env(label), **self.kit_env(kit, label)},
             budget_usd=0 if local else self.ag.get("max_budget_usd") or 0, settings=self.ag)
         print(f"  agent {label} in {own[0]}" + (f" (resumes {resume})" if resume else "") + (f", model {model}" if model else "")
               + (f", role {role}" if role else ""))
@@ -401,7 +445,7 @@ class Run:
                "seconds": round(time.time() - t0), "session_id": res.session, "is_error": res.is_error,
                # The same for every runtime: what ran, not only what was asked for.
                "runtime": runtime, "model_seen": res.model_seen, "tokens": res.usage,
-               "sandbox": strict, "conformance": conformance.status(runtime, "reader" if strict else "writer", self.ag.get("command", "claude")),
+               "sandbox": strict, "conformance": conformance.status(runtime, "reader" if reads else "writer-sandbox" if strict else "writer", self.ag.get("command", "claude")),
                "cost_basis": ("unknown" if prov == "ollama-cloud" else "local") if local
                else "unknown" if res.cost_usd is None else "estimate at API prices"}
         self.rl.event("agent", label=label, transcript=str((self.logs / f"{label}.md").relative_to(self.dir)), rc=res.returncode,

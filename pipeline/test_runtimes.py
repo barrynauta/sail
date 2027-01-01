@@ -186,3 +186,32 @@ def test_only_a_real_python_is_opened_for_a_dry_run(tmp_path):
     assert run.python_homes([tmp_path / "tests"]) == []        # no lib/python3*: not an installation
     (py / "lib/python3.13").mkdir(parents=True)
     assert run.python_homes([tmp_path / "tests"]) == [py.resolve()]
+
+
+def test_a_writer_gets_the_sandbox_a_project_asks_for(cli, a_run, tmp_path):
+    a_run.ag = {"writer_sandbox": {"kits": ["swift"], "domains": ["example.org"], "env": {"SIGN": "-"}, "programs": [str(tmp_path), "/no/such"]}}
+    _, rec = a_run.agent("write", "write_code", "p", [a_run.dir])
+    s = json.loads(cli.cmd[cli.cmd.index("--settings") + 1])
+    box = s["sandbox"]
+    assert rec["sandbox"] is True and box["enabled"] and box["network"]["allowedDomains"] == ["example.org"]
+    assert box["network"]["allowMachLookup"] == ["com.apple.FileCoordination"]
+    assert str(a_run.dir) not in box["filesystem"]["denyWrite"] and "Edit" in cli.cmd   # it still writes in its own folder
+    assert str(tmp_path) in box["filesystem"]["allowRead"] and "/no/such" not in box["filesystem"]["allowRead"]
+    assert cli.kw["env"]["SIGN"] == "-" and cli.kw["env"]["PATH"].startswith(str(run.PIPE / "shims"))
+    # A reviewer gets nothing of it.
+    a_run.agent("review", "review_45a", "p", [a_run.dir], reads_only=True)
+    box = json.loads(cli.cmd[cli.cmd.index("--settings") + 1])["sandbox"]
+    assert box["network"] == {"allowedDomains": [], "strictAllowlist": True} and "SIGN" not in cli.kw["env"]
+
+
+@pytest.mark.parametrize("wrong", [{"kits": ["cobol"]}, {"domain": ["x"]}])
+def test_a_mistake_in_the_writer_sandbox_stops_the_run(wrong):
+    with pytest.raises(ValueError, match="unknown"):
+        run.writer_kit({"writer_sandbox": wrong})
+
+
+def test_the_swift_shim_switches_off_only_the_inner_sandbox():
+    text = (run.PIPE / "shims/swift").read_text(encoding="utf-8").replace("/usr/bin/swift", "echo")
+    say = lambda *a: subprocess.run(["/bin/sh", "-c", text, "swift", *a], capture_output=True, text=True).stdout.strip()  # noqa: E731
+    assert say("build", "--product", "a b") == "build --disable-sandbox --product a b"
+    assert say("--version") == "--version"

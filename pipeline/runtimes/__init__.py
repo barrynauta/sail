@@ -28,11 +28,15 @@ class Job:
     prompt: str
     write: list = field(default_factory=list)      # folders the agent may use; it starts in the first one
     read: list = field(default_factory=list)       # folders it may only read; it starts there when write is empty
-    strict: bool = False       # the shell obeys these limits too: only write and read can be reached, no network, and
+    strict: bool = False       # the shell obeys these limits too: only write and read can be reached, and
                                # no agent without a working sandbox. False: the rules hold for the file tools only
     programs: list = field(default_factory=list)   # strict: folders with programs the shell may read, such as a Python
     model: str = ""            # the name the command line knows; empty: its own default
     deny: list = field(default_factory=list)       # folders it may not read, change or search
+    caches: list = field(default_factory=list)     # strict: folders of programs the shell may also change
+    domains: list = field(default_factory=list)    # strict: the only hosts the shell may reach
+    services: list = field(default_factory=list)   # strict: services of macOS the shell may talk to, by name
+    outside: list = field(default_factory=list)    # strict: commands that run without the sandbox, each a hole in it
     sealed: list = field(default_factory=list)     # folders it may read and not change
     base_env: dict = field(default_factory=dict)   # the cleaned environment of this shell (clean_env.py)
     env: dict = field(default_factory=dict)        # what the project and the engine add to it
