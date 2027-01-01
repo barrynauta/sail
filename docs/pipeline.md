@@ -60,7 +60,7 @@ agents:
 
 A kit lists the folders, hosts and services one kind of tool needs; `programs`, `caches`, `domains`, `services`, `env` and `outside` add to it. Tried with a macOS app in Swift: an agent made a small change with tests, and the package build, the unit tests and the assembly of the apps passed. Limits:
 
-- **Virtual Macs and Docker do not work inside it.** `outside: ["tart *"]` lets a command run without the sandbox, and such a command can open any folder. Without it the writer cannot look at its app; the UI step of the engine still does, outside the sandbox.
+- **Virtual Macs and Docker do not work inside it.** `outside: ["tart *"]` lets a command run without the sandbox, and such a command can open any folder. Without it the code writer cannot look at its app; the UI step of the engine still does, outside the sandbox. The UI test writer asks the engine to run its tries ([ui-vm.md](ui-vm.md)).
 - **Signing with a key of the keychain does not work**, on purpose.
 - **Safe Chain does not check installs here.** Its programs and its local proxy are closed. Only the hosts of the kit can be reached.
 - The temporary folder of macOS is shared by all programs of the user, so with the kit `swift` two writers could exchange files there.

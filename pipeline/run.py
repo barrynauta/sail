@@ -113,6 +113,7 @@ cleanly, says what the expert should read, and is continued with --from <next st
 each pause with its time. Default: no pauses, the run goes through in one command as before.
 """
 import argparse
+import contextlib
 import datetime
 import fcntl
 import hashlib
@@ -147,6 +148,7 @@ import outbound_check  # noqa: E402
 import runtime_errors  # noqa: E402
 import runtimes  # noqa: E402
 import conformance  # noqa: E402
+import ui_tries  # noqa: E402
 import ui_vm  # noqa: E402
 import clean_env  # noqa: E402
 import stub_lint  # noqa: E402
@@ -414,11 +416,15 @@ class Run:
         strict = (reads_only or bool(kit)) and self.ag.get("sandbox") is not False
         kit = (kit if strict else None) or {}
         reads = strict and reads_only
+        # A test writer in the sandbox has no virtual Mac: the engine runs its UI tries (ui_tries.py, 1 Jan 2027).
+        vm = ui_vm.settings(self.prof) if strict and not reads_only and self.dir / "tests" in map(Path, own) else None
+        tries = ui_tries.Tries(self.dir, self.suite_env(), vm, self.logs / "ui-tries", log=lambda s: print(s, flush=True),
+                               event=lambda **kw: self.rl.event("ui_try", label=label, **kw)) if vm and not self.dry else None
         job = runtimes.Job(
             prompt=HEADLESS + prompt, write=[] if reads else list(own), strict=strict,
             read=[*own, *([ROOT] if project_ok else [])] if reads else [],
             programs=[sys.base_prefix, *python_homes(own), *self.ag.get("read_paths", []),
-                      *kit.get("programs", [])] if strict else [],
+                      *kit.get("programs", []), *([ui_tries.CLIENT.parent] if tries else [])] if strict else [],
             caches=kit.get("caches", []), domains=kit.get("domains", []), services=kit.get("services", []),
             outside=kit.get("outside", []), timeout=float(self.ag.get("timeout_hours") or 8) * 3600,
             model=cli_model, deny=self.deny_paths(own, project_ok),
@@ -434,7 +440,8 @@ class Run:
         self.logs.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
         rt = runtimes.get(runtime)
-        res = rt.resume(job, resume) if resume else rt.start(job)
+        with tries or contextlib.nullcontext():
+            res = rt.resume(job, resume) if resume else rt.start(job)
         if res.error == "no_answer":
             raise RuntimeError(f"agent {label}: no JSON answer (exit {res.returncode})\n{res.detail}")
         text = res.text
@@ -723,9 +730,12 @@ class Run:
     def s_stack(self):
         self.sh(["bash", "stack.sh", "up"], cwd=self.dir / "build/work", timeout=1800)
 
+    def suite_env(self):
+        return {k: str(v) for k, v in ((self.prof.get("tests") or {}).get("environment") or {}).items()}
+
     def suite(self, mode, extra_env=None):
         # build.yaml tests.environment reaches the suite as real variables, not only through what the writer copied
-        env = {k: str(v) for k, v in ((self.prof.get("tests") or {}).get("environment") or {}).items()}
+        env = self.suite_env()
         before = self.restart_stubs(mode)
         since = runtime_errors.utc_now()
         vm = ui_vm.settings(self.prof) if mode == "ui" else None
@@ -1038,8 +1048,9 @@ class Run:
                 shutil.copy(PIPE / "support/macax.py", dst / "macax_engine.py")
         text = brief("60-test-writer-ui.md", "## Brief for a fresh agent (macOS app)")
         if ui_vm.settings(self.prof):
+            boxed = writer_kit(self.ag) and self.ag.get("sandbox") is not False
             text += "\n\n" + brief("60-test-writer-ui.md", "## Addition: UI suite in a VM").replace(
-                "{TRY}", f"{sys.executable} {PIPE / 'ui_vm.py'} {self.dir}")
+                "{TRY}", ui_tries.command(self.dir) if boxed else f"{sys.executable} {PIPE / 'ui_vm.py'} {self.dir}")
         return text
 
     def failed_scenarios(self):

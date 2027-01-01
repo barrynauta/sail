@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Ask the engine to run UI scenarios in a virtual Mac: ui-try <tests folder> [behave arguments] (1 Jan 2027).
+
+For a test writer in a sandbox, which can start no virtual machine. This packs the suite into the folder
+ui-tries/ of the tests folder; the engine (pipeline/ui_tries.py) runs it in a fresh copy and puts the results there.
+"""
+import json
+import os
+import sys
+import tarfile
+import time
+import uuid
+from pathlib import Path
+
+LEFT_OUT = {".venv", "reports", "__pycache__"}
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: ui-try <tests folder> [behave arguments]")
+    tests = Path(sys.argv[1])
+    box, work, name = tests / "ui-tries", tests / "work", uuid.uuid4().hex
+    if not (box / "open").exists():
+        sys.exit("ui-try: the engine takes no tries now (it does so only while it runs the test writer)")
+    with tarfile.open(box / f"{name}.suite", "w:gz") as tar:
+        tar.add(work, ".", filter=lambda m: None if LEFT_OUT & set(Path(m.name).parts) else m)
+    (box / f"{name}.part").write_text(json.dumps(sys.argv[2:]), encoding="utf-8")
+    os.rename(box / f"{name}.part", box / f"{name}.ask")
+    answer = box / f"{name}.answer"
+    while not answer.exists():
+        if not (box / "open").exists():
+            sys.exit("ui-try: the engine stopped before this try was done")
+        time.sleep(0.5)
+    out = json.loads(answer.read_text(encoding="utf-8"))
+    results = box / f"{name}.reports"
+    if results.exists():
+        with tarfile.open(results) as tar:
+            tar.extractall(work / "reports", filter="data")
+        results.unlink()
+    answer.unlink()
+    print(out["output"])
+    sys.exit(out["exit"])
+
+
+if __name__ == "__main__":
+    main()

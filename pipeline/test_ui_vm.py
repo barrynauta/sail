@@ -56,3 +56,14 @@ def test_main_needs_vm_profile(tmp_path):
     (tmp_path / "tests/input/build.yaml").write_text("tests: {}\n")
     with pytest.raises(SystemExit):
         ui_vm.main([str(tmp_path)])
+
+
+def test_the_release_app_goes_into_the_vm_too(tmp_path):
+    _, copy = ui_vm.map_paths(tmp_path, {"APP_BUNDLE": "../../build/T.app", "RELEASE_BUNDLE": "../../build/K.app"})
+    assert [p.name for p in copy] == ["T.app", "K.app"]
+
+
+def test_a_vm_that_does_not_stay_up_is_reported_at_once():
+    gone = type("P", (), {"poll": lambda self: 1})()
+    with pytest.raises(RuntimeError, match="did not stay up"):
+        ui_vm.wait_ready({"boot_timeout": 300}, "x", print, gone)
