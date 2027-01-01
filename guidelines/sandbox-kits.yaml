@@ -1,0 +1,21 @@
+# What the shell of a code or test writer needs inside the sandbox, per kind of tool (1 Jan 2027, ADR-001).
+# A project switches the sandbox on for its writers with agents.writer_sandbox: {kits: [swift, python]}.
+# It can add programs, caches, domains, env and outside of its own. Every line opens something: keep it short.
+#
+#   programs  folders the shell may read        domains  hosts it may reach        env  settings for the tools
+#   caches    folders it may also change        outside  commands that run WITHOUT the sandbox: each is a hole
+#   services  services of macOS the shell may talk to
+#   shims     a program of pipeline/shims/ comes first on the PATH
+# A path may hold ~ and {MAC_TEMP}, the temporary folder of macOS for this user. Folders that do not exist are left out.
+
+kits:
+  swift:
+    what: Swift packages with Xcode, tried with Swift 6.4.4. Signing with a key of the keychain does not work, a throwaway signature ("-") does
+    shims: true
+    services: [com.apple.FileCoordination]   # NSFileCoordinator: without it, tests that save files fail for no good reason
+    caches: ["{MAC_TEMP}"]     # the build service writes its plan there first; shared by all programs of this user
+  python:
+    what: a virtual environment and packages from PyPI
+    programs: ["~/.pyenv", "~/.local/share/uv/python"]
+    domains: [pypi.org, files.pythonhosted.org]
+    env: {PIP_USE_DEPRECATED: legacy-certs, PIP_NO_CACHE_DIR: "1", PIP_DISABLE_PIP_VERSION_CHECK: "1"}   # its own certificates: the keychain's are closed

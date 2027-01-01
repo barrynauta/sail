@@ -1,0 +1,7 @@
+#!/bin/sh
+# Swift's package manager starts a sandbox of its own, and macOS allows no sandbox inside another. In the sandbox of an
+# agent the outer one holds, so the inner one is switched off. Only agents with the kit "swift" get this on their PATH.
+case "$1" in
+build | test | run | package) sub=$1; shift; exec /usr/bin/swift "$sub" --disable-sandbox "$@" ;;
+esac
+exec /usr/bin/swift "$@"
