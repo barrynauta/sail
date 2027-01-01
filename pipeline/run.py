@@ -11,7 +11,7 @@
                                                   (a local model: provider ollama-local, model ollama/<name>,
                                                   env ANTHROPIC_BASE_URL=http://localhost:11434)
 
-Steps (agents run headless through the Claude Code CLI, `claude -p`):
+Steps (agents run headless through a runtime of pipeline/runtimes/, now the Claude Code CLI, `claude -p`):
 
   prepare      prepare_run.py: the two isolated workspaces (gate of step 30 must pass); then
                build/input/INTERFACES.md, every operation with its full path (interfaces.py, 13 Dec 2026)
@@ -115,6 +115,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import time
 from pathlib import Path
 
@@ -136,6 +137,7 @@ import interfaces  # noqa: E402
 import runlog  # noqa: E402
 import outbound_check  # noqa: E402
 import runtime_errors  # noqa: E402
+import runtimes  # noqa: E402
 import ui_vm  # noqa: E402
 import clean_env  # noqa: E402
 import stub_lint  # noqa: E402
@@ -172,15 +174,6 @@ PAUSE_READ = {
     "design": "report/design-review.md",
     "report": "report/REPORT.md, before the export",
 }
-# No instruction files or memories reach an agent (22 Dec 2026). The CLI walks up from the working folder, so a run
-# folder in the user's home picked up ~/.claude/CLAUDE.md, ~/CLAUDE.md, ~/src/CLAUDE.md and the user's saved memories
-# as project files; --setting-sources does not filter those. An agent gets its brief and nothing else.
-# Headless Claude Code ends background subagents 10 minutes after the last turn, drops their work and still exits with
-# 0 (code.claude.com/docs/en/headless, "Background tasks at exit"). Werf run 3 lost its UI steps that way. The agents'
-# env can set another limit.
-BG_WAIT = {"CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": str(4 * 3600 * 1000)}
-BG_CUT = "Background tasks still running"   # what the CLI then says on stderr
-NO_INSTRUCTIONS = {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"}
 HEADLESS = ("You run headless as one step of an automated pipeline. Nobody can answer questions: decide, "
             "note your assumptions where the brief asks for them, and finish the task. ")
 
@@ -309,8 +302,8 @@ class Run:
             raise RuntimeError(f"command failed ({r.returncode}): {cmd}\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
         return r
 
-    def deny_rules(self, own, project_ok=False):
-        """Read and write deny rules: everything of the run except the agent's own part, other runs, project."""
+    def deny_paths(self, own, project_ok=False):
+        """What an agent may not read or change: everything of the run except its own part, other runs, project."""
         paths = [p for p in (self.dir / "tests", self.dir / "build", self.dir / "report") if p not in own]
         if self.runs_root.exists():
             paths += [p for p in self.runs_root.iterdir() if p.is_dir() and p != self.dir and not p.name.startswith("_")]
@@ -319,14 +312,7 @@ class Run:
         heldout = Path(os.environ.get("SPEC_FACTORY_HELDOUT", "~/src/spec-factory-heldout")).expanduser()
         if heldout.exists():
             paths.append(heldout)
-        rules = []
-        for p in paths:
-            for tool in ("Read", "Edit", "Write", "Glob", "Grep"):
-                rules.append(f"{tool}(/{p}/**)")
-        # Engine seal: no agent changes the briefs, skills, rules or scripts (it may read them).
-        for tool in ("Edit", "Write"):
-            rules.append(f"{tool}(/{ENGINE}/**)")
-        return rules
+        return paths
 
     def safe_chain_env(self, label):
         """Aikido Safe Chain (17 Dec 2026): put its shims first on PATH, so every npm, npx, yarn, pnpm and pip install
@@ -362,54 +348,41 @@ class Run:
         cli_model = model.split("/", 1)[1] if model.startswith(("ollama/", "ollama-cloud/")) else model
         # agents.env for the run; agents.runtimes.<provider>.env for a provider that differs from the run's.
         rt_env = (((self.ag.get("runtimes") or {}).get(prov) or {}).get("env") or {}) if prov != self.ag.get("provider") else {}
-        env = {**self.base_env(agent=True), **BG_WAIT, **{k: str(v) for k, v in (self.ag.get("env") or {}).items()},
-               **{k: str(v) for k, v in rt_env.items()}, **self.safe_chain_env(label), **NO_INSTRUCTIONS}  # last: no project setting switches it off
-        # disableAllHooks: the user's own hooks (session logs, start-up context) must not run inside a factory agent.
-        settings = {"disableAllHooks": True, "permissions": {"deny": self.deny_rules(own, project_ok)}}
-        cmd = [self.ag.get("command", "claude"), "-p", HEADLESS + prompt, "--output-format", "json",
-               "--permission-mode", self.ag.get("permission_mode", "acceptEdits"),
-               "--allowedTools", *self.ag.get("allowed_tools", ["Bash", "Read", "Edit", "Write", "Glob", "Grep"]),
-               "--settings", json.dumps(settings),
-               # No MCP servers or claude.ai connectors of the user (mail, chat, notes, health): only the ones
-               # agents.mcp_servers names, by default none.
-               "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": self.ag.get("mcp_servers") or {}}),
-               # No skills or slash commands of the user either (18 Dec 2026): without this flag a run agent saw every
-               # skill in ~/.claude/skills and every plugin, including ones that hand work to other models. A brief
-               # that needs a skill of the engine names its file, and the agent reads it (skills/ is sealed).
-               "--disable-slash-commands",
-               # Nor the user's own settings (18 Dec 2026). Only the run folder's own settings count, and the engine
-               # seal stops a run when an agent leaves any there. CLAUDE.md files and memories: NO_INSTRUCTIONS.
-               "--setting-sources", "project,local"]
-        for d in own:
-            cmd += ["--add-dir", str(d)]
-        if cli_model:
-            cmd += ["--model", cli_model]
-        if self.ag.get("max_budget_usd") and not local:
-            cmd += ["--max-budget-usd", str(self.ag["max_budget_usd"])]
-        if resume:
-            cmd += ["--resume", resume]
+        # How a command line is told all this: pipeline/runtimes/ (1 Jan 2027).
+        runtime = runtimes.DEFAULT
+        job = runtimes.Job(
+            prompt=HEADLESS + prompt, write=list(own), model=cli_model, deny=self.deny_paths(own, project_ok),
+            sealed=[ENGINE],  # engine seal: no agent changes the briefs, skills, rules or scripts (it may read them)
+            base_env=self.base_env(agent=True),
+            env={**{k: str(v) for k, v in (self.ag.get("env") or {}).items()}, **{k: str(v) for k, v in rt_env.items()},
+                 **self.safe_chain_env(label)},
+            budget_usd=0 if local else self.ag.get("max_budget_usd") or 0, settings=self.ag)
         print(f"  agent {label} in {own[0]}" + (f" (resumes {resume})" if resume else "") + (f", model {model}" if model else "")
               + (f", role {role}" if role else ""))
         if self.dry:
             return "", {}
         self.logs.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
-        r = subprocess.run(cmd, cwd=own[0], env=env, capture_output=True, text=True)
-        try:
-            out = json.loads(r.stdout)
-        except json.JSONDecodeError:
-            raise RuntimeError(f"agent {label}: no JSON answer (exit {r.returncode})\n{r.stderr[-2000:]}")
-        text = out.get("result", "")
+        rt = runtimes.get(runtime)
+        res = rt.resume(job, resume) if resume else rt.start(job)
+        if res.error == "no_answer":
+            raise RuntimeError(f"agent {label}: no JSON answer (exit {res.returncode})\n{res.detail}")
+        text = res.text
         (self.logs / f"{label}.md").write_text(text, encoding="utf-8")
-        rec = {"model": model or "default", "role": role, "model_set_by": source, "provider": prov, "cost_usd": (None if prov == "ollama-cloud" else 0.0) if local else out.get("total_cost_usd"),
-               "usage": out.get("usage"), "turns": out.get("num_turns"),
-               "seconds": round(time.time() - t0), "session_id": out.get("session_id"), "is_error": out.get("is_error")}
-        self.rl.event("agent", label=label, transcript=str((self.logs / f"{label}.md").relative_to(self.dir)), rc=r.returncode,
-                      **{k: v for k, v in rec.items()})
-        if BG_CUT in (r.stderr or ""):
-            raise RuntimeError(f"agent {label} ended while its helpers were still at work, their work is lost:\n{r.stderr[-1500:]}")
-        if out.get("is_error") or r.returncode != 0:
-            raise RuntimeError(f"agent {label} ended with an error: {text[-1500:]}")
+        rec = {"model": model or "default", "role": role, "model_set_by": source, "provider": prov,
+               "cost_usd": (None if prov == "ollama-cloud" else 0.0) if local else res.cost_usd,
+               "usage": res.usage_raw, "turns": res.turns,
+               "seconds": round(time.time() - t0), "session_id": res.session, "is_error": res.is_error,
+               # The same for every runtime: what ran, not only what was asked for.
+               "runtime": runtime, "model_seen": res.model_seen, "tokens": res.usage,
+               "cost_basis": ("unknown" if prov == "ollama-cloud" else "local") if local
+               else "unknown" if res.cost_usd is None else "estimate at API prices"}
+        self.rl.event("agent", label=label, transcript=str((self.logs / f"{label}.md").relative_to(self.dir)), rc=res.returncode,
+                      **rec)
+        if res.error == "incomplete":
+            raise RuntimeError(f"agent {label} ended while its helpers were still at work, their work is lost:\n{res.detail}")
+        if res.error:
+            raise RuntimeError(f"agent {label} ended with an error: {res.detail}")
         self.check_engine(f"after agent {label}")
         return text, rec
 
@@ -637,6 +610,7 @@ class Run:
         rev_dir = self.dir / "tests/review"
         if not self.dry:
             rev_dir.mkdir(parents=True, exist_ok=True)
+            self.keep_suite()
         text, rec = self.agent("review", "review_45a", self.fill(brief("45-suite-review.md", "## 45a: brief")), [self.dir / "tests"])
         # Onboarding run 5 (10 Dec 2026): the reviewer split the work over sub-agents and answered with a closing
         # note only ("the full review is in my previous message"); 47 findings, 4 blockers, reached nobody.
@@ -764,6 +738,24 @@ class Run:
                 continue
             out[str(rel)] = hashlib.sha256(f.read_bytes()).hexdigest()
         return out
+
+    def keep_suite(self):
+        """The suite as the reviewer sees it, before the repairs of 45b (1 Jan 2027): tests/suite-as-reviewed-<digest>.tar.gz.
+        Without it, no second reviewer can be compared with the first. One file, outside tests/work, so it is not part
+        of the seal or the export; in tests/, so the code writer may not read it. A review that starts again on a
+        changed suite keeps both."""
+        files = self.suite_files()
+        if not files:
+            return
+        digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+        dest = self.dir / "tests" / f"suite-as-reviewed-{digest[:12]}.tar.gz"
+        if not dest.exists():
+            part = dest.with_name(dest.name + ".part")
+            with tarfile.open(part, "w:gz") as t:
+                for rel in files:
+                    t.add(self.dir / "tests/work" / rel, arcname=rel)
+            part.rename(dest)
+        self.mark("review", suite_reviewed=dest.name)
 
     def seal(self, after, reason=None):
         """Record the suite seal in RUN.json; earlier seals go to its history."""
