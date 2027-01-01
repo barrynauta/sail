@@ -2,6 +2,8 @@
 import json
 import subprocess
 import tarfile
+import time
+from pathlib import Path
 
 import pytest
 
@@ -22,7 +24,8 @@ def cli(monkeypatch):
     def fake(cmd, **kw):
         c.cmd, c.kw = cmd, kw
         return subprocess.CompletedProcess(cmd, c.rc, c.out, c.err)
-    monkeypatch.setattr(subprocess, "run", fake)
+    monkeypatch.setattr(claude_code, "call", fake)
+    monkeypatch.setattr(run.conformance, "status", lambda *a: "not tested")
     return c
 
 
@@ -107,3 +110,79 @@ def test_the_suite_is_kept_as_the_reviewer_saw_it(a_run):
         assert t.getnames() == ["a.feature"] and t.extractfile("a.feature").read() == b"first"
     a_run.keep_suite()   # a review started again on a changed suite keeps both
     assert len(list((a_run.dir / "tests").glob("suite-as-reviewed-*"))) == 2
+
+
+def test_a_reader_gets_a_sandbox_and_no_tool_that_changes(cli, a_run):
+    own = a_run.dir / "tests"
+    own.mkdir()
+    a_run.ag = {"read_paths": ["/opt/py"]}
+    _, rec = a_run.agent("review", "review_45a", "p", [own], reads_only=True)
+    s = json.loads(cli.cmd[cli.cmd.index("--settings") + 1])
+    box, rules = s["sandbox"], s["permissions"]
+    assert box["enabled"] and box["failIfUnavailable"] and box["allowUnsandboxedCommands"] is False
+    assert rules["blockReadsOutsideWorkingDirectories"] is True and f"Edit(/{own}/**)" in rules["deny"]
+    assert str(own) in box["filesystem"]["denyWrite"] and "/opt/py" in box["filesystem"]["allowRead"]
+    assert str(a_run.dir / "build") in box["filesystem"]["denyRead"] and str(a_run.logs) in box["filesystem"]["denyRead"]
+    assert box["network"] == {"allowedDomains": [], "strictAllowlist": True}
+    assert cli.cmd[cli.cmd.index("--tools") + 1] == "Bash,Read,Glob,Grep,Agent" and "Edit" not in cli.cmd
+    assert rec["sandbox"] is True and cli.kw["cwd"] == own and cli.kw["timeout"] == 8 * 3600
+    assert not Path(cli.kw["env"]["CLAUDE_CODE_TMPDIR"]).exists()   # its own temporary folder, gone afterwards
+
+
+def test_the_sandbox_hides_keys_by_name(monkeypatch):
+    job = runtimes.Job(prompt="p", read=["/w"], strict=True, base_env={"ANTHROPIC_API_KEY": "x", "HOME": "/h"})
+    assert claude_code.sandbox(job)["credentials"]["envVars"] == [{"name": "ANTHROPIC_API_KEY", "mode": "deny"}]
+
+
+def test_a_project_can_switch_the_sandbox_off_and_a_writer_has_none(cli, a_run):
+    a_run.ag = {"sandbox": False}
+    assert a_run.agent("review", "review_45a", "p", [a_run.dir], reads_only=True)[1]["sandbox"] is False
+    a_run.ag = {}
+    assert a_run.agent("write", "write_code", "p", [a_run.dir])[1]["sandbox"] is False
+    assert "sandbox" not in json.loads(cli.cmd[cli.cmd.index("--settings") + 1]) and "--tools" not in cli.cmd
+
+
+@pytest.mark.parametrize("fields, error", [
+    ({"api_error_status": 404, "api_error_type": "not_found_error"}, "model"), ({"api_error": "no_credential"}, "login"),
+    ({"api_error_status": 429}, "limit"), ({"api_error_status": 500}, "failed")])
+def test_the_kind_of_error(cli, fields, error):
+    cli.out = json.dumps({**ANSWER, "is_error": True, **fields})
+    assert runtimes.get().start(runtimes.Job(prompt="p", write=["/w"])).error == error
+
+
+def test_over_its_time_an_agent_stops_with_what_it_started(tmp_path):
+    pid = tmp_path / "pid"
+    with pytest.raises(subprocess.TimeoutExpired):
+        runtimes.call(["/bin/sh", "-c", f"(sleep 60 & echo $! > {pid}; wait); true"], cwd=tmp_path, env={"PATH": "/bin:/usr/bin"}, timeout=1)
+    for _ in range(50):
+        if subprocess.run(["ps", "-p", pid.read_text().strip()], capture_output=True).returncode:
+            return
+        time.sleep(0.05)
+    pytest.fail("the helper still runs")
+
+
+def test_the_report_writer_gets_a_copy_of_the_state_for_as_long_as_it_works(a_run, monkeypatch):
+    (a_run.dir / "report").mkdir()
+    (a_run.dir / "RUN.json").write_text('{"steps": {}}', encoding="utf-8")
+    seen = []
+
+    def agent(*a, **kw):
+        seen.append((a_run.dir / "report/RUN.json").read_text(encoding="utf-8"))
+        return "short", {}
+    monkeypatch.setattr(a_run, "agent", agent, raising=False)
+    with pytest.raises(RuntimeError, match="gave no report"):
+        a_run.s_report()
+    assert seen == ['{"steps": {}}'] and not (a_run.dir / "report/RUN.json").exists()
+
+
+def test_only_a_real_python_is_opened_for_a_dry_run(tmp_path):
+    py = tmp_path / "py"
+    (py / "bin").mkdir(parents=True)
+    (py / "bin/python3").write_text("", encoding="utf-8")
+    (tmp_path / "private/bin").mkdir(parents=True)
+    for name, home in ((".venv", py / "bin"), (".venv-x", tmp_path / "private/bin"), (".venv-y", tmp_path)):
+        (tmp_path / "tests/work" / name).mkdir(parents=True)
+        (tmp_path / "tests/work" / name / "pyvenv.cfg").write_text(f"home = {home}\nversion = 3\n", encoding="utf-8")
+    assert run.python_homes([tmp_path / "tests"]) == []        # no lib/python3*: not an installation
+    (py / "lib/python3.13").mkdir(parents=True)
+    assert run.python_homes([tmp_path / "tests"]) == [py.resolve()]
