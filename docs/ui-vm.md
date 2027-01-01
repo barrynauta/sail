@@ -6,9 +6,15 @@ A native macOS UI suite drives the real mouse and keyboard. On your own screen, 
 
 1. `tart clone <image> sail-ui-<run>-<time>`, started without a window (`tart run --no-graphics`).
 2. Wait until SSH answers and the desktop session is up.
-3. Copy `tests/work` (without `.venv` and `reports`) and the paths in `APP_CLI` and `APP_BUNDLE`, to the same place relative to the run folder.
+3. Copy `tests/work` (without `.venv` and `reports`) and the paths in `APP_CLI`, `APP_BUNDLE` and `RELEASE_BUNDLE` (the app as the user gets it), to the same place relative to the run folder.
 4. `bash run.sh ui` in the VM, with the suite's variables.
 5. Copy `reports/` back, then stop and delete the clone, also after an error.
+
+## Tries of the UI test writer
+
+The writer tries its scenarios the same way before the suite counts. Without a sandbox it runs `pipeline/ui_vm.py` itself. In the sandbox of `agents.writer_sandbox` it cannot start a virtual machine, so the engine does it (1 Jan 2027, [`ui_tries.py`](../pipeline/ui_tries.py)): the writer runs `pipeline/shims/ui-try`, which packs the suite into `tests/ui-tries/`; the engine runs it in a fresh clone and puts the output and the reports back. This works only while that agent runs, one try at a time. Each try is an event `ui_try` in the run log.
+
+The writer chooses the arguments of behave and the suite, nothing else. The engine opens the files without following links and unpacks them where no agent can come. Inside the virtual Mac the suite can read the built app, as before, and not its source.
 
 ## In build.yaml
 

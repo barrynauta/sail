@@ -215,3 +215,15 @@ def test_the_swift_shim_switches_off_only_the_inner_sandbox():
     say = lambda *a: subprocess.run(["/bin/sh", "-c", text, "swift", *a], capture_output=True, text=True).stdout.strip()  # noqa: E731
     assert say("build", "--product", "a b") == "build --disable-sandbox --product a b"
     assert say("--version") == "--version"
+
+
+@pytest.mark.parametrize("own, box, served", [("tests", ["swift"], True), ("build", ["swift"], False), ("tests", None, False)])
+def test_only_a_test_writer_in_the_sandbox_gets_its_ui_tries_run(cli, a_run, monkeypatch, own, box, served):
+    a_run.prof["tests"] = {"ui_isolation": {"target": "vm", "image": "i"}, "environment": {"APP_CLI": "x"}}
+    a_run.ag = {"writer_sandbox": {"kits": box}} if box else {}
+    (a_run.dir / own).mkdir()
+    was_open = []
+    fake = claude_code.call
+    monkeypatch.setattr(claude_code, "call", lambda cmd, **kw: (was_open.append((a_run.dir / "tests/ui-tries/open").exists()), fake(cmd, **kw))[1])
+    a_run.agent("ui", "ui_60", "p", [a_run.dir / own])
+    assert was_open == [served]

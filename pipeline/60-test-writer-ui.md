@@ -79,7 +79,7 @@ The engine runs the UI suite in a throwaway macOS VM, never on the person's scre
 
     {TRY} [behave arguments, for example --tags @AC_US-15_AC2 or features/specified/US-15.feature]
 
-It copies the suite and the build into a fresh VM, runs behave there with those arguments (all UI scenarios without any), copies `reports/` back and prints the last lines. A VM is ready in about 15 s. Group your tries: one call for several scenarios, not one call per edit. You cannot look at the app's tree interactively; write what you need to know into the step's output or a report file and read it after the run.
+It copies the suite and the build into a fresh VM, runs behave there with those arguments (all UI scenarios without any), copies `reports/` back and prints the last lines. A VM is ready in about 15 s. Give the command a long timeout, or run it in the background and wait for it: with many scenarios it takes minutes. Group your tries: one call for several scenarios, not one call per edit. You cannot look at the app's tree interactively; write what you need to know into the step's output or a report file and read it after the run.
 
 ---
 

@@ -34,7 +34,7 @@ import time
 from pathlib import Path
 
 REMOTE_ROOT = "run"          # in the VM user's home
-PATH_VARS = ("APP_CLI", "APP_BUNDLE")
+PATH_VARS = ("APP_CLI", "APP_BUNDLE", "RELEASE_BUNDLE")   # RELEASE_BUNDLE: the app as the user gets it (1 Jan 2027)
 
 
 def settings(prof):
@@ -105,9 +105,13 @@ def _run(cmd, log, timeout=None, check=True):
     return subprocess.run(cmd, check=check, timeout=timeout, capture_output=True, text=True)
 
 
-def wait_ready(cfg, name, log):
+def wait_ready(cfg, name, log, proc=None, cancel=None):
     t0 = time.time()
     while time.time() - t0 < cfg["boot_timeout"]:
+        if cancel is not None and cancel.is_set():
+            raise RuntimeError(f"ui_vm: {name} stopped, nobody waits for it any more")
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"ui_vm: {name} did not stay up (macOS runs two virtual Macs at most; is a place free?)")
         ip = subprocess.run(["tart", "ip", name], capture_output=True, text=True).stdout.strip()
         if ip:
             r = subprocess.run(ssh_base(cfg, ip) + ["who | grep -q console && echo READY"],
@@ -118,21 +122,23 @@ def wait_ready(cfg, name, log):
     raise RuntimeError(f"ui_vm: {name} not ready after {cfg['boot_timeout']} s (no SSH or no desktop session)")
 
 
-def run_ui(run_dir: Path, env: dict, cfg: dict, log=print, timeout=3600, behave_args=None):
+def run_ui(run_dir: Path, env: dict, cfg: dict, log=print, timeout=3600, behave_args=None, work=None, name=None,
+           cancel=None):
     """The UI suite (or, with behave_args, a writer's try) in a fresh clone. Returns the CompletedProcess;
-    reports/ are copied back."""
+    reports/ are copied back. work: a copy of the suite to use instead of tests/work; cancel: an Event that ends
+    the wait for the clone."""
     run_dir = Path(run_dir)
-    name = f"sail-ui-{run_dir.name[-30:]}-{int(time.time())}"
+    name = name or f"sail-ui-{run_dir.name[-30:]}-{int(time.time())}"
     vm_env, copy = map_paths(run_dir, env)
     _run(["tart", "clone", cfg["image"], name], log)
     proc = None
     try:
         proc = subprocess.Popen(["tart", "run", "--no-graphics", name], stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, start_new_session=True)
-        ip = wait_ready(cfg, name, log)
+        ip = wait_ready(cfg, name, log, proc, cancel)
         log(f"  ui_vm: {name} ready at {ip}")
         dest = f"{cfg['user']}@{ip}:{REMOTE_ROOT}/"
-        work = run_dir / "tests/work"
+        work = Path(work) if work else run_dir / "tests/work"
         _run(["rsync", "-a", "--exclude", ".venv", "--exclude", "reports", "-e", rsync_e(cfg),
               f"{work}/", f"{dest}tests/work/"], log, timeout=900)
         for p in copy:
