@@ -119,11 +119,10 @@ def test_effort_baseline_needs_a_source_and_input_is_checked(tmp_path):
 
 def test_agents_get_no_user_skills_settings_or_mcp_servers():
     # 18 Dec 2026: a headless agent saw every skill and plugin of the user until --disable-slash-commands.
-    import inspect
-    src = inspect.getsource(run.Run.agent)
-    assert '"--disable-slash-commands"' in src
-    assert '"--strict-mcp-config"' in src
-    assert '"--setting-sources", "project,local"' in src
+    cmd = run.runtimes.get().command(run.runtimes.Job(prompt="p", write=["/w"]))
+    assert "--disable-slash-commands" in cmd and "--strict-mcp-config" in cmd
+    assert cmd[cmd.index("--mcp-config") + 1] == '{"mcpServers": {}}'
+    assert cmd[cmd.index("--setting-sources") + 1] == "project,local"
 
 
 def test_agents_get_no_instruction_files_or_memories(tmp_path, monkeypatch):
