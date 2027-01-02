@@ -73,9 +73,19 @@ lifecycle:
     default: [consistency, testability]
     full: [requirements, architecture, api, security, testability, ux, consistency, operations]
 
+deploy:
+  # Life-cycle step 8, factory step 90 (2 Jan 2027, docs/adr/ADR-002-deployment-step.md, pipeline/90-deploy.md).
+  # sats/sat.py checks that every key is there; SAT.md shows them. The operator and the 90b agent read them there.
+  package: "container images, a Helm chart with its default values, and the manifest with digests"
+  trial: "Kubernetes in a throwaway Linux machine, the version of the programme's clusters where it is known; never a shared cluster"
+  smoke: "health and readiness answer, one call per interface, one login in the web UI"
+  upgrade: "the previous release with data, then this one, then back: no data lost"
+  target: "a release candidate and a merge request; the programme's own pipeline deploys"
+  approval: "a person approves every part (90a to 90d)"
+
 factory:
-  # SAIL steps 10 to 80, all of them; the engine's own briefs (no briefs section), no run_skip.
-  steps: [10, 11, 12, 13, 20, 21, 22, 23, 29, 30, 40, 45, 50, 60, 70, 80]
+  # SAIL steps 10 to 90, all of them; the engine's own briefs (no briefs section), no run_skip.
+  steps: [10, 11, 12, 13, 20, 21, 22, 23, 29, 30, 40, 45, 50, 60, 70, 80, 90]
   tests:
     black_box: HTTP suites (behave, requests) against the running stack
     fuzz: Schemathesis on the OpenAPI

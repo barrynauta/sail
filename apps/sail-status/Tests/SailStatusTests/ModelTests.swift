@@ -76,10 +76,11 @@ func run(_ name: String, _ state: String, steps: [(String, String)] = [], warnin
       "lifecycle": {"steps": [{"n": 4, "name": "UX and UI", "status": "approved", "detail": ""},
                               {"n": 5, "name": "Code", "status": "in a run", "detail": "w-r2b"},
                               {"n": 6, "name": "Testing", "status": "in progress", "detail": "w-r2b, step rerun"},
-                              {"n": 7, "name": "Documentation", "status": "not started", "detail": ""}],
+                              {"n": 7, "name": "Documentation", "status": "not started", "detail": ""},
+                              {"n": 8, "name": "Deployment", "status": "not started", "detail": ""}],
                     "phase": {"n": 1, "name": "File manager", "done_when": "used for a day"}, "phase_count": 5},
       "component_so_far": {"runs": 3, "cost_usd": 193.51, "agent_seconds": 30600}}]
     """
     let r = try JSONDecoder().decode([RunStatus].self, from: Data(json.utf8))[0]
-    #expect(r.whereInSail == "SAIL step 6 of 7, Testing · build phase 1 of 5, File manager")
+    #expect(r.whereInSail == "SAIL step 6 of 8, Testing · build phase 1 of 5, File manager")
 }

@@ -16,13 +16,13 @@ AI writes code fast, but from unclear specs it writes the wrong thing fast. SAIL
 
 ## Where SAIL fits in the life cycle
 
-![The software life cycle as seven numbered steps around the spec, inside a ring of guidelines and a ring of governance](./docs/lifecycle.svg)
+![The software life cycle as eight numbered steps around the spec, inside a ring of guidelines and a ring of governance](./docs/lifecycle.svg)
 
-The spec sits in the centre of the software life cycle. Steps 1 to 4 (requirements, architecture, user stories with acceptance criteria, UX and UI) are SAIL's input, steps 5 and 6 (code, testing) its output, and what a run learns goes back into the spec as decisions. The inner ring is the approved baseline every step follows: guidelines, patterns, principles, standards and the Definition of Done, changed only through an architecture decision record (ADR). The outer ring is the governance around it: contracting, sovereignty, security, research and project management. SAIL does not cover the outer ring; an organisation that uses it does. More, with how much AI does per step: [docs/lifecycle.md](./docs/lifecycle.md).
+The spec sits in the centre of the software life cycle. Steps 1 to 4 (requirements, architecture, user stories with acceptance criteria, UX and UI) are SAIL's input, steps 5 to 8 (code, testing, documentation, deployment) its output, and what a run learns goes back into the spec as decisions. The inner ring is the approved baseline every step follows: guidelines, patterns, principles, standards and the Definition of Done, changed only through an architecture decision record (ADR). The outer ring is the governance around it: contracting, sovereignty, security, research and project management. SAIL does not cover the outer ring; an organisation that uses it does. More, with how much AI does per step: [docs/lifecycle.md](./docs/lifecycle.md).
 
 ## One life cycle, a template per type of solution
 
-A service in a data space and an app on your own Mac go through the same seven steps, but not in the same way. A **solution architecture template** (SAT) describes one type of solution along those steps: what each step writes and in which format, the rules it follows, the quality targets it needs, who reviews it, and how it is built and tested. Every project names its SAT and its user interface channels; without them a run stops.
+A service in a data space and an app on your own Mac go through the same eight steps, but not in the same way. A **solution architecture template** (SAT) describes one type of solution along those steps: what each step writes and in which format, the rules it follows, the quality targets it needs, who reviews it, and how it is built, tested and deployed. Every project names its SAT and its user interface channels; without them a run stops.
 
 | SAT | For | Channels | What is typical |
 |---|---|---|---|
@@ -75,6 +75,12 @@ flowchart LR
     S70["70 Verify: suite, fuzzing, scans,<br/>load test, design review, report"]
   end
 
+  subgraph REL["Release (by hand for now)"]
+    direction TB
+    S80["80 Documentation"]
+    S90["90 Deployment: package,<br/>trial install, approval"]
+  end
+
   J & O & B & C --> S10
   G --> S11
   S10 --> S12
@@ -87,6 +93,8 @@ flowchart LR
   S40 -.-|never see each other| S50
   S50 --> S60 --> S70
   S40 --> S45 --> S70
+  S70 --> S80 --> S90
+  S90 -.->|gaps in the guide| S80
   S29 -.->|questions| OWN(["Spec owners"])
   OWN -.->|answers: a new input set| S10
 ```
@@ -96,6 +104,8 @@ flowchart LR
 3. **Decide (29, 30).** Questions go to the spec owners; every gap gets a decision a person approves. A gate stops the build until every blocker is closed.
 4. **Build (40 to 60).** A test writer and a code writer in isolated workspaces, a second reader for the suite, UI tests against the running build.
 5. **Verify (70).** The suite, a rerun for unstable tests, fuzzing, scans, a load test, an independent design review and a report with one verdict: GOOD ENOUGH or NOT GOOD ENOUGH (CANNOT VERIFY from the next cycle, when a deciding check has no result).
+6. **Document (80).** A fresh agent writes the guides from the specs, the decisions and the build, and checks them against the running build. A person approves them. Started by hand.
+7. **Deploy (90).** The build is packaged, and a fresh agent installs it in a clean, throwaway environment with the guide alone. A person approves the release. New on 2 January 2027, a brief only, not tried on a run yet.
 
 Each step in detail, with its files: [docs/pipeline.md](./docs/pipeline.md).
 

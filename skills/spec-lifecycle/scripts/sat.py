@@ -78,6 +78,9 @@ def render(s, cfg):
         md.append(f"- Build, {k}: {v if isinstance(v, str) else ', '.join(v)}")
     for c, d in s["channel_defs"].items():
         md.append(f"- UI tests ({c}): {d.get('tests', '')}")
+    if s.get("deploy"):
+        md += ["", "## Deployment (step 8, factory step 90)", "", "| What | For this SAT |", "|---|---|"]
+        md += [f"| {k} | {v} |" for k, v in s["deploy"].items()]
     md += ["", "## UX lens per channel", ""]
     for c, d in s["channel_defs"].items():
         lens = d.get("lens") or {}

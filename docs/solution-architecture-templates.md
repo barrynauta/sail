@@ -49,6 +49,7 @@ A project names one solution type and one or more channels:
 | Tests 40, 60 | HTTP suites, Playwright, Schemathesis fuzzing, load per operation | through the CLI and the storage folder, XCUITest for the screens, a large-board test |
 | Checks 70 | Maven, npm, containers, Trivy images | Swift Package Manager, signing, gitleaks, Semgrep |
 | Documentation 80 | API and operator guides | user guide, CLI reference |
+| Deployment 90 | container images and a Helm chart; trial on Kubernetes in a throwaway Linux machine; ends with a release candidate for the programme's pipeline; a person approves every part | app bundle, CLI and DMG; trial on a clean, throwaway Mac; the user's own Mac or a published DMG; approval only before something is published |
 
 ## Shape in the engine
 
@@ -77,6 +78,8 @@ sats/
 5. Later channels as needed: `ios`, `widget` (a Claude artifact widget, for which the iphone-widget-builder skill already sets the rules).
 
 NFRs: the set is fixed, the use is the type's (22 Dec 2026). The engine holds one NFR catalogue, [`guidelines/nfr-catalogue.yaml`](../guidelines/nfr-catalogue.yaml): 17 kinds after ISO/IEC 25010:2023 (performance, capacity, resource use, availability, recovery, fault tolerance, data integrity, time correctness, security, privacy, interoperability, compatibility, usability, accessibility, maintainability, operability, portability). Each SAT states every item: `required` or `optional` with a default target and how it is measured (test, load, measurement, review, person), or `n/a` with the reason; a project's requirements set the target and may change a default. A channel adds to an item for its own surface (web: WCAG 2.1 AA and page load; macos: VoiceOver and popover time; cli: exit codes, `--json` and command time) but cannot turn on what the SAT ruled out. `sats/nfr.py` checks it, and resolving a SAT fails when an item is missing or an `n/a` has no reason; SAT.md shows the applied table. The engine rules NFR-01 to NFR-13 still say how an NFR is written and tested.
+
+Deployment: each SAT has a `deploy` section (2 Jan 2027, [ADR-002](./adr/ADR-002-deployment-step.md)): package, trial environment, smoke test, upgrade and rollback, target and approval. `sats/sat.py` refuses a SAT that runs step 90 without it, and SAT.md shows it. The step itself is [`pipeline/90-deploy.md`](../pipeline/90-deploy.md).
 
 ## Decisions
 
