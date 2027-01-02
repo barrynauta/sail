@@ -42,3 +42,5 @@ Needs [tart](https://github.com/openai/tart) on the host (Apple Silicon).
 8. Reboot once to check automatic login and the permission, then shut down. Never run the image itself for tests: each run uses a clone.
 
 The image holds no personal data, which is why the broad override in step 7 is acceptable.
+
+**Not for the trial install of step 90.** This image lets the test tools control other programs, so an install in it could hide a permission problem. Step 90b ([90-deploy.md](../pipeline/90-deploy.md)) needs its own clean image: the same steps, without step 7.

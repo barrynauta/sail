@@ -153,12 +153,13 @@ def test_lifecycle_steps_phase_and_spend(tmp_path):
     s = status.summarise(d, now=NOW, held=True)
     lc = s["lifecycle"]
     assert [x["status"] for x in lc["steps"]] == ["approved", "approved", "in validation", "not started",
-                                                 "in a run", "in progress", "not started"]
+                                                 "in a run", "in progress", "not started", "not started"]
     assert lc["phase"] == {"n": 1, "name": "File manager", "done_when": "used for a day"}
     assert lc["phase_count"] == 2
     assert s["component_so_far"] == {"runs": 2, "cost_usd": 12.0, "agent_seconds": 120}
     text = status.render(s)
     assert "Build phase 1 of 2: File manager" in text and "To finish phase 1" in text
+    assert "step 7 Documentation" in text and "step 8 Deployment" in text
     assert "Phases 2 to 2 have no runs yet" in text
 
 

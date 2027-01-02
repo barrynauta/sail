@@ -2,9 +2,9 @@
 
 Back to the [README](../README.md).
 
-### Running the seven steps: the spec-lifecycle skill
+### Running the eight steps: the spec-lifecycle skill
 
-[`skills/spec-lifecycle/`](../skills/spec-lifecycle/SKILL.md) is a Claude Code skill that takes a new process through all seven steps. Steps 1 to 4 run the same loop: a writer agent drafts from a template and the approved earlier steps (in steps 1 and 3 from what people dictate), scripts check ids, traces, coverage and formats, two to eight reviewer agents look through one lens each without seeing the writer's reasoning, a verifier keeps only the findings that hold, the approver decides in `QUESTIONS.md`, and a carrier writes every approved answer into each step that traces to it. Steps 5 to 7 hand over to this factory (`./factory run`, then step 80), with a person deciding at the gates. It also covers changing course and delta specs for changes to existing components. The authoring briefs of steps 2 to 4 now live there.
+[`skills/spec-lifecycle/`](../skills/spec-lifecycle/SKILL.md) is a Claude Code skill that takes a new process through all eight steps. Steps 1 to 4 run the same loop: a writer agent drafts from a template and the approved earlier steps (in steps 1 and 3 from what people dictate), scripts check ids, traces, coverage and formats, two to eight reviewer agents look through one lens each without seeing the writer's reasoning, a verifier keeps only the findings that hold, the approver decides in `QUESTIONS.md`, and a carrier writes every approved answer into each step that traces to it. Steps 5 to 8 hand over to this factory (`./factory run`, then steps 80 and 90), with a person deciding at the gates. It also covers changing course and delta specs for changes to existing components. The authoring briefs of steps 2 to 4 now live there.
 
 To install, copy or symlink the folder into Claude Code's skills: `ln -s <path>/spec-factory/skills/spec-lifecycle ~/.claude/skills/spec-lifecycle` (or into a project's `.claude/skills/`).
 

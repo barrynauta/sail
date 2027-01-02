@@ -34,6 +34,7 @@ roles:
   review_design:  {tier: standard, steps: "70c", labels: [design_70c], independent_of: [code_backend, code_ui]}
   security:       {tier: standard, steps: "70 scans", what: "reads the Opengrep, Semgrep, gitleaks, Trivy and ZAP output", independent_of: [code_backend, code_ui]}
   documentation:  {tier: light,    steps: "80", what: "user and operator documentation"}
+  trial_install:  {tier: standard, steps: "90b", what: "installs the package in a clean environment with the guide alone"}
   report:         {tier: light,    steps: "70b", labels: [report_70b]}
 
 # Model family by name, for the independence check: same family = not independent.

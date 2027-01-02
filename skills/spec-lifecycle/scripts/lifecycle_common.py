@@ -34,6 +34,7 @@ DEFAULTS = {
         "code": "05-code",
         "testing": "06-testing",
         "documentation": "07-documentation",
+        "deployment": "08-deployment",
         "validation": "validation",
     },
     "api": {"error_media_type": "application/problem+json", "generic_codes": []},

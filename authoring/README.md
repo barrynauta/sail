@@ -1,8 +1,8 @@
 # Authoring steps 1 to 4
 
-The pipeline (`pipeline/`) checks and builds from specifications that already exist. Authoring **writes** the specifications of a new process, one life-cycle step at a time, in the same formats the pipeline reads, so that steps 10 to 70 can take over afterwards.
+The pipeline (`pipeline/`) checks and builds from specifications that already exist. Authoring **writes** the specifications of a new process, one life-cycle step at a time, in the same formats the pipeline reads, so that steps 10 to 90 can take over afterwards.
 
-**The briefs now live in the `spec-lifecycle` skill** ([`skills/spec-lifecycle/SKILL.md`](../skills/spec-lifecycle/SKILL.md)), which runs all seven steps with templates, writer agents, script checks, reviewer agents, a verifier and a carrier, and hands steps 5 to 7 over to the factory. The files in this folder only point there.
+**The briefs now live in the `spec-lifecycle` skill** ([`skills/spec-lifecycle/SKILL.md`](../skills/spec-lifecycle/SKILL.md)), which runs all eight steps with templates, writer agents, script checks, reviewer agents, a verifier and a carrier, and hands steps 5 to 8 over to the factory. The files in this folder only point there.
 
 | Brief | Life-cycle step | Writes | Approved by |
 |---|---|---|---|

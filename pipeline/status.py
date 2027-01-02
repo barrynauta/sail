@@ -112,7 +112,8 @@ def agents_of(step):
 
 LIFECYCLE = [("01", "Requirements", "01-requirements"), ("02", "Architecture", "02-architecture"),
              ("03", "User stories and criteria", "03-stories"), ("04", "UX and UI", "04-ux-ui"),
-             ("05", "Code", "05-code"), ("06", "Testing", "06-testing"), ("07", "Documentation", "07-documentation")]
+             ("05", "Code", "05-code"), ("06", "Testing", "06-testing"), ("07", "Documentation", "07-documentation"),
+             ("08", "Deployment", "08-deployment")]
 RUN_STEP_LIFECYCLE = {"prepare": "05", "write": "05", "repair": "05", "fix": "05", "review": "06", "stack": "06",
                       "suite": "06", "ui": "06", "rerun": "06", "store_down": "06", "scans": "06", "fuzz": "06",
                       "load": "06", "verify": "06", "design": "06", "report": "07", "export": "07"}
@@ -140,7 +141,7 @@ def build_phases(root):
 
 
 def lifecycle(data, run_dir, steps_in):
-    """Where the project stands in SAIL's seven steps, and which build phase this run builds. None without a
+    """Where the project stands in SAIL's eight steps, and which build phase this run builds. None without a
     lifecycle folder (a project whose steps 1 to 4 live elsewhere)."""
     pr = data.get("project_root")
     root = Path(pr).parent if pr else None
@@ -465,9 +466,9 @@ def render(s):
                 est = (f", about {dur(left['expected_seconds'])} and {left['expected_cost_usd']:.2f} USD"
                        if left.get("judged_by") else "")
                 parts.append(f"the rest of this run ({left['steps']} steps{est})")
-            doc = next((x for x in lc["steps"] if x["n"] == 7), None)
-            if doc and doc["status"] not in ("approved",):
-                parts.append("step 7 Documentation (no earlier run to judge its time by)")
+            for x in lc["steps"]:
+                if x["n"] in (7, 8) and x["status"] != "approved":
+                    parts.append(f"step {x['n']} {x['name']} (no earlier run to judge its time by)")
             parts.append("your check that it is done")
             lines.append(f"  To finish phase {p['n']}: " + ", then ".join(parts) + ".")
             later = [q for q in lc["phases"] if q["n"] > p["n"]]

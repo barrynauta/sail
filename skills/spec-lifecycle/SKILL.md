@@ -1,11 +1,11 @@
 ---
 name: spec-lifecycle
-description: Run a new process or component through the seven steps of the software life cycle (requirements, architecture, user stories and acceptance criteria, UX and UI, code, testing, documentation) with templates, writer agents, script checks, independent reviewer agents, a verifier, approver decisions and a carrier that writes approved answers into every step. Steps 5 to 7 hand over to SAIL. Use when the user says "write a spec for a new process", "run the life cycle", "spec-lifecycle", "validate step N", "carry the decisions", or wants a new process specified step by step with people approving each step.
+description: Run a new process or component through the eight steps of the software life cycle (requirements, architecture, user stories and acceptance criteria, UX and UI, code, testing, documentation, deployment) with templates, writer agents, script checks, independent reviewer agents, a verifier, approver decisions and a carrier that writes approved answers into every step. Steps 5 to 8 hand over to SAIL. Use when the user says "write a spec for a new process", "run the life cycle", "spec-lifecycle", "validate step N", "carry the decisions", or wants a new process specified step by step with people approving each step.
 ---
 
 # spec-lifecycle
 
-Takes a new process from dictated requirements to a built, tested and documented component, one life-cycle step at a time. People decide in every step; AI drafts, checks and reviews. Steps 1 to 4 are written here. Steps 5 to 7 are run by SAIL (this repository's `pipeline/`); this skill hands over to it and does not re-implement it.
+Takes a new process from dictated requirements to a built, tested, documented and deployable component, one life-cycle step at a time. People decide in every step; AI drafts, checks and reviews. Steps 1 to 4 are written here. Steps 5 to 8 are run by SAIL (this repository's `pipeline/`); this skill hands over to it and does not re-implement it.
 
 `{SKILL}` below is this folder. `{ENGINE}` is the spec-factory repository (two levels up). `{PROCESS}` is the folder of one process. `{PRINCIPLES}` is the architecture principles file (`principles:` in `lifecycle.yaml`, default `PRINCIPLES.md`, optional). `{STANDARDS}` is the approved baseline (`standards:` in `lifecycle.yaml`, default `{PROCESS}/STANDARDS.md`). `{SAT}` is `{PROCESS}/SAT.md`, the process's solution architecture template, and `{RULES}` is `{PROCESS}/RULES.md`, its guideline rules (both from step 4 of the set-up). `{FACTORY}` is a factory project folder (see the engine README, "Engine and project").
 
@@ -19,7 +19,7 @@ Not for: a quick code change, a single review of one file, or running a factory 
 
 ## Setting up a process
 
-1. Make `{PROCESS}` with the step folders `01-requirements`, `02-architecture`, `03-stories`, `04-ux-ui`, `05-code`, `06-testing`, `07-documentation`, `validation`.
+1. Make `{PROCESS}` with the step folders `01-requirements`, `02-architecture`, `03-stories`, `04-ux-ui`, `05-code`, `06-testing`, `07-documentation`, `08-deployment`, `validation`.
 2. Copy from `{SKILL}/templates/`: `lifecycle.yaml` (set the id prefixes), `README-step.md` as `README.md`, `JOURNAL.md`, `DECISIONS.md`. Clear the examples.
 3. Point to the approved baseline: copy `STANDARDS.md` and `PRINCIPLES.md` and fill them in, or set `standards:` in `lifecycle.yaml` to the programme's list. Make an `adr/` folder for the ADRs (template `ADR.md`). See "The approved baseline" below.
 4. Name the solution architecture template: `sat` and `channels` in `lifecycle.yaml` (the SATs are in `{ENGINE}/sats/`: `dsc`, the Data Space Component SAT, with channel `web`; `pna`, the Personal App SAT, with channels `macos` and `cli`). Every process must name one. The SAT is laid out along the life cycle: per step the writer brief, templates and inputs, the UI channels for step 4, the NFRs that need a target, the reviewer lenses and the factory steps. Adjust the rules if needed: the `rules` section of `lifecycle.yaml` names the engine rule packs the process takes (default: the SAT's) (`core` for any solution, `services` for service-based ones; `{ENGINE}/guidelines/packs.yaml`), single engine rules it leaves out, each with a reason, and its own rules files. Run `scripts/sat.py {PROCESS}`: it writes `SAT.md` and `RULES.md`; run it again after every change. Each step uses the writer, templates and inputs `SAT.md` names for it, and each validation uses the UX lens of each channel; with several channels, step 4 writes one subfolder per channel. Writers and reviewers apply and cite only the rules in `RULES.md`; a rule that is not there is never a finding. 5. Name the approver of each step in README.md by role. Write the first journal entry: purpose, scope, inputs allowed.
@@ -35,7 +35,7 @@ Before step 1, the process has an approved list of what every step must follow: 
 - **Changed only through an ADR.** Adopting, changing, deviating from or retiring an entry is an architecture decision record in `adr/`, written with `templates/ADR.md` (adapted from the Simpl-Open ADR template, MADR based): capabilities first, drivers including data model fit, at least two options, the change to the list, and approval by the entry's owner. A writer that needs something the list does not hold proposes an ADR in its QUESTIONS.md; it never uses it silently.
 - **Step 2 is where most ADRs start**, but any step can raise one. An approved ADR is carried like any decision: into STANDARDS.md and into every step it reaches.
 
-## The seven steps
+## The eight steps
 
 | Step | Who writes | Approver | Writer brief | Output | Template |
 |---|---|---|---|---|---|
@@ -46,6 +46,7 @@ Before step 1, the process has an approved list of what every step must follow: 
 | 5 Code | AI (factory step 50) | operator at the gates | `agents/handover-05-06.md`, then `{ENGINE}/pipeline/50-code-writer.md` | factory component and run; `05-code/HANDOVER.md` | |
 | 6 Testing | AI (factory steps 40, 45, 60, 70) | operator at the gates | `agents/handover-05-06.md`, then the factory briefs | the run's report; `06-testing/README.md` | |
 | 7 Documentation | AI (factory step 80) | document owner | `agents/writer-07-documentation.md`, which launches `{ENGINE}/pipeline/80-documentation.md` | `07-documentation/` guides and DOC-CHECK.md | `07-docs-check.md` |
+| 8 Deployment | AI tries the install (factory step 90b); scripts or the programme deploy | release owner | `agents/writer-08-deployment.md`, which launches `{ENGINE}/pipeline/90-deploy.md` | `08-deployment/` INSTALL-LOG.md and DEPLOY-CHECK.md | `08-deploy-check.md` |
 
 User stories and acceptance criteria are one step: a story is not ready without its criteria, and both have the same owner.
 
@@ -53,7 +54,7 @@ User stories and acceptance criteria are one step: a story is not ready without 
 
 **Who approves what.** Each step's approver answers that step's QUESTIONS.md (the Approver column) and approves the step in the README status table. Nobody else fills the Approver column: not the writer, not a reviewer, not the carrier, and not the session that runs this skill. A decision that changes more than one step goes into DECISIONS.md with the approver of each step it reaches.
 
-**The governance ring stays with people.** Around the seven steps sit contracting, sovereignty, security, research and project management. This skill does not cover them. AI may gather evidence and triage security findings and do research that people validate; contracting and sovereignty choices, and every signature, stay with people. No personal or contract data goes into any step.
+**The governance ring stays with people.** Around the eight steps sit contracting, sovereignty, security, research and project management. This skill does not cover them. AI may gather evidence and triage security findings and do research that people validate; contracting and sovereignty choices, and every signature, stay with people. No personal or contract data goes into any step.
 
 ## The loop in each of steps 1 to 4
 
@@ -92,7 +93,7 @@ Every step runs the same six parts. Parts 1, 3, 4 and 6 are separate agents; par
 
 A step may loop more than once (round r2, r3) when the approver asks for it, or when the carried answers changed a lot.
 
-## Steps 5 to 7: handover to the factory
+## Steps 5 to 8: handover to the factory
 
 The factory runs them; the person decides at its gates.
 
@@ -101,6 +102,7 @@ The factory runs them; the person decides at its gates.
 3. **Gate**: `./factory check_gate <component>`. The operator decides; nothing runs past a failing gate.
 4. **Build and test**: `./factory run <component> <run> --dry-run`, then `./factory run <component> <run>` (steps 40 to 70: test writer and code writer apart, suite review with its own gate, UI tests, scans, fuzzing, load test, verification, design review, report). The operator reads the report.
 5. **Document** (`agents/writer-07-documentation.md`): the step 80 brief against the running build; the document owner approves DOC-CHECK.md.
+6. **Deploy** (`agents/writer-08-deployment.md`): package the build, then the step 90b brief in a clean, throwaway environment; the release owner approves DEPLOY-CHECK.md. The Deployment section of `SAT.md` names the environment, the target and the approval. No agent deploys to a real target.
 
 Record each gate decision in the README status table and the journal.
 

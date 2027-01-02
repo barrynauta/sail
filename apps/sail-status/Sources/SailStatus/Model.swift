@@ -84,12 +84,13 @@ struct RunStatus: Decodable, Equatable {
         return say
     }
 
-    /// "SAIL step 6 of 7, Testing · build phase 1 of 5, File manager", or nil without a lifecycle.
+    /// "SAIL step 6 of 8, Testing · build phase 1 of 5, File manager", or nil without a lifecycle.
     var whereInSail: String? {
         guard let lc = lifecycle else { return nil }
         let active = lc.steps.last { $0.status == "in progress" }
             ?? lc.steps.first { !["approved", "built"].contains($0.status) }
-        var line = active.map { "SAIL step \($0.n) of 7, \($0.name)" } ?? "SAIL steps all approved"
+        let count = lc.steps.map(\.n).max() ?? 8   // an older engine reports seven steps
+        var line = active.map { "SAIL step \($0.n) of \(count), \($0.name)" } ?? "SAIL steps all approved"
         if let p = lc.phase { line += " · build phase \(p.n) of \(lc.phase_count ?? p.n), \(p.name)" }
         return line
     }

@@ -19,3 +19,7 @@ For an app that people use themselves, step 1 starts with three to five **day si
 ## Definition of Done
 
 Every `sat.yaml` has a `dod` list with the default Definition of Done of its type (rules DOD-01 to DOD-03). Fill it in per project: `dod` in project.yaml or lifecycle.yaml replaces the SAT's list. Check values: `all_criteria`, an acceptance check (regressions, server_errors, criteria, stack, coverage, unstable, security, interfaces), `person` with `who`, or `none`.
+
+## Deployment
+
+Every SAT that runs factory step 90 has a `deploy` section: `package`, `trial` (the clean environment), `smoke`, `upgrade`, `target` and `approval`. `sat.py` refuses a SAT that misses one. The step: [`pipeline/90-deploy.md`](../pipeline/90-deploy.md).
